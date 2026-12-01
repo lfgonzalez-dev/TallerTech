@@ -1,16 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.TallerTech" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+    <!-- Tema oscuro: Theme.TallerTech (values/themes.xml) hereda de esta base. -->
+    <style name="Base.Theme.TallerTech" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorOnPrimary">@color/tt_on_navy</item>
+    </style>
+
+    <style name="Theme.TallerTech"
+        parent="Base.Theme.TallerTech">
 
         <item name="android:windowBackground">@color/tt_background</item>
         <item name="android:colorBackground">@color/tt_background</item>
 
         <item name="android:navigationBarColor">@color/tt_background</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightNavigationBar">false</item>
 
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
 
     </style>
 </resources>

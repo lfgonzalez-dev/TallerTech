@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<androidx.core.widget.NestedScrollView
+<LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/tt_background"
+    android:orientation="vertical">
+
+    <!-- Toolbar fija: el contenido del dashboard se desplaza debajo -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/homeToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/tt_background"
+        app:menu="@menu/menu_home_toolbar"
+        app:title="@string/app_name"
+        app:titleTextColor="@color/tt_text_primary" />
+
+    <androidx.core.widget.NestedScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
     android:fillViewport="true">
 
     <LinearLayout
@@ -13,7 +29,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="24dp"
-        android:paddingTop="24dp"
+        android:paddingTop="8dp"
         android:paddingEnd="24dp"
         android:paddingBottom="32dp">
 
@@ -35,6 +51,62 @@
             android:text="Resumen general del taller"
             android:textColor="@color/tt_text_secondary"
             android:textSize="14sp" />
+
+        <!-- Estado de sincronización (conteos reales de Room); abre Sincronización -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardHomeSyncStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="48dp"
+            app:cardBackgroundColor="@color/tt_surface"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/tt_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="10dp">
+
+                <ImageView
+                    android:id="@+id/ivHomeSyncStatus"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_profile_sync"
+                    app:tint="@color/tt_text_secondary" />
+
+                <TextView
+                    android:id="@+id/tvHomeSyncStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:accessibilityLiveRegion="polite"
+                    android:text="@string/sync_loading"
+                    android:textColor="@color/tt_text_secondary"
+                    android:textSize="14sp" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_profile_chevron"
+                    app:tint="@color/tt_text_secondary" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Primera fila de métricas -->
         <LinearLayout
@@ -208,4 +280,6 @@
 
     </LinearLayout>
 
-</androidx.core.widget.NestedScrollView>
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

@@ -9,7 +9,11 @@ public record RepairRequest(
         @Size(max = 10000) String repair,
         @Size(max = 10000) String parts,
         @Size(max = 10000) String observations,
-        @PositiveOrZero Long updatedAt
+        @PositiveOrZero Long updatedAt,
+        // null = activo; con valor = borrado lógico (tombstone). Restaurar exige administrador.
+        @PositiveOrZero Long deletedAt,
+        // Solo con true explícito se restaura un registro eliminado (y exige administrador).
+        Boolean restore
 ) {}
 
 

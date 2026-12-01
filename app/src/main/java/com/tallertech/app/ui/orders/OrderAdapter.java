@@ -12,18 +12,13 @@ import com.tallertech.app.R;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class OrderAdapter
         extends RecyclerView.Adapter<OrderAdapter.OrderViewHolder> {
 
     private final List<OrderUiModel> orders;
-    private final List<OrderUiModel> filteredOrders;
 
     private final OnOrderClickListener listener;
-
-    private String currentQuery = "";
-    private String currentStatus = "Todas";
 
     // Comunica qué orden fue seleccionada.
     public interface OnOrderClickListener {
@@ -35,7 +30,6 @@ public class OrderAdapter
             OnOrderClickListener listener) {
 
         this.orders = new ArrayList<>(orders);
-        this.filteredOrders = new ArrayList<>(orders);
         this.listener = listener;
     }
 
@@ -62,7 +56,7 @@ public class OrderAdapter
             int position) {
 
         OrderUiModel order =
-                filteredOrders.get(position);
+                orders.get(position);
 
         holder.tvCode.setText(
                 order.getCode()
@@ -98,63 +92,20 @@ public class OrderAdapter
 
     @Override
     public int getItemCount() {
-        return filteredOrders.size();
+        return orders.size();
     }
 
-    public void filtrarTexto(String query) {
-
-        currentQuery =
-                query.trim()
-                        .toLowerCase(Locale.ROOT);
-
-        aplicarFiltros();
-    }
-
-    public void filtrarEstado(String status) {
-
-        currentStatus = status;
-
-        aplicarFiltros();
-    }
-
+    // La búsqueda, el estado y los bloques se resuelven en Room; el adapter solo muestra lo recibido.
     public void setOrders(List<OrderUiModel> items) {
         orders.clear();
         orders.addAll(items);
-        aplicarFiltros();
+        notifyDataSetChanged();
     }
 
-    private void aplicarFiltros() {
-
-        filteredOrders.clear();
-
-        for (OrderUiModel order : orders) {
-
-            String searchable =
-                    order.getCode() + " " +
-                            order.getClient() + " " +
-                            order.getEquipment() + " " +
-                            order.getIssue() + " " +
-                            order.getTechnician();
-
-            boolean coincideTexto =
-                    currentQuery.isEmpty()
-                            || searchable
-                            .toLowerCase(Locale.ROOT)
-                            .contains(currentQuery);
-
-            boolean coincideEstado =
-                    currentStatus.equals("Todas")
-                            || order.getStatus()
-                            .equalsIgnoreCase(currentStatus);
-
-            if (coincideTexto
-                    && coincideEstado) {
-
-                filteredOrders.add(order);
-            }
-        }
-
-        notifyDataSetChanged();
+    public void addOrders(List<OrderUiModel> more) {
+        int start = orders.size();
+        orders.addAll(more);
+        notifyItemRangeInserted(start, more.size());
     }
 
     static class OrderViewHolder

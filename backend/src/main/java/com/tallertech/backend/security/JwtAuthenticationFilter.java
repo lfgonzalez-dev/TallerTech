@@ -17,8 +17,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public JwtAuthenticationFilter(JwtService jwt, UserRepository users, SecurityErrors errors) {
         this.jwt = jwt; this.users = users; this.errors = errors;
     }
+    // Endpoints públicos: un token caducado enviado por error no debe bloquearlos.
+    static final java.util.Set<String> PUBLIC_POSTS = java.util.Set.of("/api/auth/login", "/api/auth/register",
+            "/api/auth/password-reset/request", "/api/auth/password-reset/confirm");
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getMethod().equals("POST") && request.getServletPath().equals("/api/auth/login");
+        return request.getMethod().equals("POST") && PUBLIC_POSTS.contains(request.getServletPath());
     }
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                               FilterChain chain) throws ServletException, IOException {
@@ -26,8 +29,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null) {
             try {
                 if (!header.startsWith("Bearer ")) throw new IllegalArgumentException();
-                String id = jwt.userId(header.substring(7));
-                var user = users.findById(id).filter(u -> u.getPasswordHash() != null).orElseThrow(IllegalArgumentException::new);
+                var session = jwt.parse(header.substring(7));
+                // Cuentas pendientes/desactivadas o tokens revocados (cambio de contraseña) no se autentican.
+                var user = users.findById(session.userId())
+                        .filter(u -> u.getPasswordHash() != null && u.isActive() && u.getTokenVersion() == session.tokenVersion())
+                        .orElseThrow(IllegalArgumentException::new);
                 var auth = new UsernamePasswordAuthenticationToken(user.getId(), null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + com.tallertech.backend.service.Roles.normalize(user.getRole()))));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (JwtException | IllegalArgumentException ex) {

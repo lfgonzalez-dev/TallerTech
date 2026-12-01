@@ -34,13 +34,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="Cliente">
+            android:hint="Cliente"
+            app:placeholderText="Busca por nombre, teléfono o correo">
 
             <AutoCompleteTextView
                 android:id="@+id/etOrderClient"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="none"
+                android:inputType="text|textNoSuggestions"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -52,13 +53,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:hint="Equipo">
+            android:hint="Equipo"
+            app:placeholderText="Busca por marca, modelo o serie">
 
             <AutoCompleteTextView
                 android:id="@+id/etOrderEquipment"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="none"
+                android:inputType="text|textNoSuggestions"
                 android:maxLines="1" />
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -165,30 +167,44 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Crear orden -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCreateOrder"
+        <!-- Acciones: secundaria (Cancelar) a la izquierda y principal a la derecha, en una fila -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="Crear orden"
-            android:textAllCaps="false"
-            android:textStyle="bold"
-            app:backgroundTint="@color/tt_navy"
-            app:cornerRadius="14dp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <!-- Cancelar -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCancelOrder"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="10dp"
-            android:text="Cancelar"
-            android:textAllCaps="false"
-            android:textColor="@color/tt_navy"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/tt_navy" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCancelOrder"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Cancelar"
+                android:textAllCaps="false"
+                android:textColor="@color/tt_navy"
+                app:cornerRadius="14dp"
+                app:strokeColor="@color/tt_navy" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCreateOrder"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:minHeight="52dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Crear orden"
+                android:textAllCaps="false"
+                android:textStyle="bold"
+                app:backgroundTint="@color/tt_navy"
+                app:cornerRadius="14dp" />
+
+        </LinearLayout>
 
     </LinearLayout>
 

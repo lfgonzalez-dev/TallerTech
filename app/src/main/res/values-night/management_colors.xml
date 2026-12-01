@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Variante oscura de Sync, History y Users. -->
+    <color name="tt_management_brand">#B8C8F0</color>
+    <color name="tt_management_background">#0B1220</color>
+    <color name="tt_management_border">#2A3647</color>
+    <color name="tt_management_text">#E6EDF5</color>
+    <color name="tt_management_text_secondary">#A3B1C4</color>
+    <color name="tt_management_accent">#C5B8F0</color>
+    <color name="tt_management_chip_background">#2E2748</color>
+    <color name="tt_management_chip_text">#D7CCF5</color>
+    <color name="tt_management_error">#F2A7B3</color>
+    <color name="tt_management_button_disabled">#253041</color>
+    <color name="tt_management_button_text_disabled">#7D8A9C</color>
+    <color name="tt_management_button_ripple">#33000000</color>
+    <color name="tt_management_on_brand">#0B1F3A</color>
+</resources>

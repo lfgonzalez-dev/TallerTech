@@ -8,7 +8,10 @@ public final class AuthInterceptor implements Interceptor {
     public AuthInterceptor(TokenManager tokens) { this.tokens = tokens; }
     @Override public Response intercept(Chain chain) throws IOException {
         Request request = chain.request();
-        boolean login = request.url().encodedPath().equals("/api/auth/login");
+        // Endpoints públicos: sin token y un 401 no cierra la sesión guardada.
+        String path = request.url().encodedPath();
+        boolean login = path.equals("/api/auth/login") || path.equals("/api/auth/register")
+                || path.startsWith("/api/auth/password-reset/");
         if (!login) {
             String token = tokens.getToken();
             if (token != null && !token.trim().isEmpty()) request = request.newBuilder().header("Authorization", "Bearer " + token).build();

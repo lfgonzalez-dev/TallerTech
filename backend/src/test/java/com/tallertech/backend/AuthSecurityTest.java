@@ -11,19 +11,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test") @Transactional
+@SpringBootTest @AutoConfigureMockMvc @ActiveProfiles("test")
 class AuthSecurityTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired UserRepository users;
     @Autowired BCryptPasswordEncoder encoder;
     @Autowired JwtService jwt;
+    @Autowired InMemoryDocumentStore store;
     User user;
     @Test void nonAdminCannotManageUsers() throws Exception {
         String token = jwt.issue(user);
@@ -35,13 +35,13 @@ class AuthSecurityTest {
         }
     }
     @Test void roleRevocationAppliesEvenToPreviouslyIssuedAdminToken() throws Exception {
-        user.setRole("ADMIN"); users.flush();
+        user.setRole("ADMIN"); users.save(user);
         String token = jwt.issue(user);
-        user.setRole("TECNICO"); users.flush();
+        user.setRole("TECNICO"); users.save(user);
         mvc.perform(get("/api/users").header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
     }
     @Test void adminCreatesUpdatesAndReadsUsersWithHashedPassword() throws Exception {
-        user.setRole("ADMIN"); users.flush();
+        user.setRole("ADMIN"); users.save(user);
         String token = jwt.issue(user);
         var body = new HashMap<String, Object>(Map.of("name", "Nuevo técnico", "email", "new@example.test",
                 "password", "test-only-password", "role", "TECNICO"));
@@ -65,7 +65,7 @@ class AuthSecurityTest {
         }
     }
     @Test void adminCannotCreateUserWithoutPasswordOrInvalidRole() throws Exception {
-        user.setRole("ADMIN"); users.flush();
+        user.setRole("ADMIN"); users.save(user);
         var body = new HashMap<String, Object>(Map.of("name", "User", "email", "invalid@example.test", "role", "ADMIN"));
         mvc.perform(post("/api/users").header("Authorization", "Bearer " + jwt.issue(user))
                 .contentType("application/json").content(mapper.writeValueAsString(body))).andExpect(status().isBadRequest());
@@ -74,9 +74,10 @@ class AuthSecurityTest {
                 .contentType("application/json").content(mapper.writeValueAsString(body))).andExpect(status().isBadRequest());
     }
     @BeforeEach void setup() {
+        store.clear();
         user = new User(); user.setId(UUID.randomUUID().toString()); user.setName("Test");
         user.setEmail("auth@example.test"); user.setRole("Técnico");
-        user.setPasswordHash(encoder.encode("test-only-password")); users.saveAndFlush(user);
+        user.setPasswordHash(encoder.encode("test-only-password")); users.save(user);
     }
     private org.springframework.test.web.servlet.ResultActions login(String email, String password) throws Exception {
         return mvc.perform(post("/api/auth/login").contentType("application/json")
@@ -89,6 +90,17 @@ class AuthSecurityTest {
         String token = mapper.readTree(json).get("token").asText();
         mvc.perform(get("/api/clients").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
         assertThat(json).doesNotContain("passwordHash", "test-only-password", user.getPasswordHash());
+    }
+    @Test void rememberIssuesLongerSessionThatIsStillRevocable() throws Exception {
+        String json = mvc.perform(post("/api/auth/login").param("remember", "true").contentType("application/json")
+                        .content(mapper.writeValueAsString(Map.of("email", user.getEmail(), "password", "test-only-password"))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.expiresIn").value(2592000000L))
+                .andReturn().getResponse().getContentAsString();
+        String token = mapper.readTree(json).get("token").asText();
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+        // Desactivar la cuenta revoca también la sesión larga.
+        user.setStatus(com.tallertech.backend.entity.User.DISABLED); users.save(user);
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
     }
     @Test void wrongAndUnknownCredentialsHaveSameError() throws Exception {
         String first = login(user.getEmail(), "wrong").andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
@@ -121,19 +133,19 @@ class AuthSecurityTest {
         assertThat(response).doesNotContain("test-only-sensitive", "passwordHash");
     }
     @Test void bootstrapDisabledAndPartialConfiguration() {
-        long count = users.count();
+        long count = users.findAll().size();
         new BootstrapUser(users, encoder, "", "", "", "").run();
-        assertThat(users.count()).isEqualTo(count);
+        assertThat(users.findAll().size()).isEqualTo(count);
         assertThatThrownBy(() -> new BootstrapUser(users, encoder, "Name", "", "", "").run())
                 .isInstanceOf(IllegalArgumentException.class);
     }
     @Test void expiredTokenRejected() throws Exception {
-        var expired = new JwtService("dGVzdC1vbmx5LWtleS0zMi1ieXRlcy1taW5pbXVtLWF1dGgtdGVzdHM=", 1);
+        var expired = new JwtService("dGVzdC1vbmx5LWtleS0zMi1ieXRlcy1taW5pbXVtLWF1dGgtdGVzdHM=", 1, 1);
         String token = expired.issue(user); Thread.sleep(20);
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
     }
     @Test void meAndUsersNeverExposeHash() throws Exception {
-        user.setRole("ADMIN"); users.flush();
+        user.setRole("ADMIN"); users.save(user);
         for (String path : List.of("/api/auth/me", "/api/users/" + user.getId())) {
             mvc.perform(get(path).header("Authorization", "Bearer " + jwt.issue(user))).andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(user.getId())).andExpect(jsonPath("$.passwordHash").doesNotExist())
@@ -142,7 +154,7 @@ class AuthSecurityTest {
         assertThat(mapper.writeValueAsString(user)).doesNotContain("passwordHash", user.getPasswordHash());
     }
     @Test void removedUserCannotUseToken() throws Exception {
-        String token = jwt.issue(user); users.delete(user); users.flush();
+        String token = jwt.issue(user); store.remove("users", user.getId());
         mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
     }
     @Test void bootstrapIsIdempotent() {
@@ -154,7 +166,7 @@ class AuthSecurityTest {
         assertThat(encoder.matches("test-only-bootstrap", hash)).isTrue();
     }
     @Test void legacyPublicUserCannotLogin() throws Exception {
-        user.setPasswordHash(null); users.flush();
+        user.setPasswordHash(null); users.save(user);
         login(user.getEmail(), "test-only-password").andExpect(status().isUnauthorized());
     }
 }

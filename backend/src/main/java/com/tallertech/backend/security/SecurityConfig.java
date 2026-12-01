@@ -30,7 +30,9 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable()).formLogin(f -> f.disable())
                 .httpBasic(b -> b.disable()).logout(l -> l.disable())
-                .authorizeHttpRequests(a -> a.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                // ASYNC/ERROR: despachos internos del flujo SSE ya autenticado en la petición original.
+                .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC, jakarta.servlet.DispatcherType.ERROR).permitAll()
+                        .requestMatchers(HttpMethod.POST, JwtAuthenticationFilter.PUBLIC_POSTS.toArray(String[]::new)).permitAll()
                         .requestMatchers("/api/users", "/api/users/**").hasRole("ADMIN").anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> errors.write(res, 401, "Autenticación requerida"))
                         .accessDeniedHandler((req, res, ex) -> errors.write(res, 403, "Acceso denegado")))

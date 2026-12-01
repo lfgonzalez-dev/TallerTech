@@ -31,6 +31,8 @@ public class DiagnosisRepository {
                 DiagnosisEntity entity = new DiagnosisEntity(existing == null
                         ? UUID.randomUUID().toString() : existing.getId(), orderId,
                         diagnosis, observations, recommendations, com.tallertech.app.data.sync.LastWriteWins.nextLocalTimestamp(existing == null ? 0 : existing.getUpdatedAt()), "PENDING");
+                // Conserva la marca de borrado lógico si existía.
+                if (existing != null) { entity.setDeletedAt(existing.getDeletedAt()); entity.setDeletedBy(existing.getDeletedBy()); }
                 if (existing == null) database.diagnosisDao().insert(entity);
                 else database.diagnosisDao().update(entity);
             });

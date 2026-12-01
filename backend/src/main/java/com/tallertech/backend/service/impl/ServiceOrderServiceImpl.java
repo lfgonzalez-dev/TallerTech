@@ -6,53 +6,68 @@ import com.tallertech.backend.repository.*;
 import com.tallertech.backend.service.*;
 import com.tallertech.backend.exception.*;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
-@Transactional
 public class ServiceOrderServiceImpl implements ServiceOrderService {
     private final ServiceOrderRepository serviceOrderRepository;
     private final ClientRepository clientRepository;
     private final EquipmentRepository equipmentRepository;
+    private final ChangeEvents events;
 
-    public ServiceOrderServiceImpl(ServiceOrderRepository serviceOrderRepository, ClientRepository clientRepository, EquipmentRepository equipmentRepository) {
+    private final DocumentStore store;
+
+    public ServiceOrderServiceImpl(DocumentStore store, ServiceOrderRepository serviceOrderRepository, ClientRepository clientRepository,
+                                   EquipmentRepository equipmentRepository, ChangeEvents events) {
+        this.store = store;
         this.serviceOrderRepository = serviceOrderRepository;
         this.clientRepository = clientRepository;
         this.equipmentRepository = equipmentRepository;
+        this.events = events;
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<ServiceOrderResponse> getAll() {
-        return serviceOrderRepository.findAll().stream().map(ServiceOrderResponse::from).toList();
+    public List<ServiceOrderResponse> getAll(Long since) {
+        var list = since == null ? serviceOrderRepository.findAll() : serviceOrderRepository.findByServerUpdatedAtGreaterThan(since);
+        return list.stream().map(ServiceOrderResponse::from).toList();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ServiceOrderResponse getById(String id) {
         return ServiceOrderResponse.from(require(id));
     }
 
     @Override
     public ServiceOrderResponse create(ServiceOrderRequest request) {
-        String id = Ids.forCreate(request.id());
-        if (serviceOrderRepository.existsById(id)) throw new ConflictException("ID ya existe");
-        var entity = new ServiceOrder();
-        entity.setId(id);
-        apply(entity, request);
-        entity.setUpdatedAt(request.updatedAt() == null ? System.currentTimeMillis() : request.updatedAt());
-        return ServiceOrderResponse.from(serviceOrderRepository.saveAndFlush(entity));
+        return store.transaction(() -> {
+            String id = Ids.forCreate(request.id());
+            if (serviceOrderRepository.existsById(id)) throw new ConflictException("ID ya existe");
+            var entity = new ServiceOrder();
+            entity.setId(id);
+            apply(entity, request);
+            entity.setUpdatedAt(request.updatedAt() == null ? System.currentTimeMillis() : request.updatedAt());
+            return save(entity);
+        });
     }
 
     @Override
     public ServiceOrderResponse update(String id, ServiceOrderRequest request) {
-        Ids.checkUpdate(id, request.id());
-        var entity = serviceOrderRepository.findLockedById(id).orElseThrow(() -> new ResourceNotFoundException("Registro no encontrado"));
-        if (!LastWriteWins.accepts(request.updatedAt(), entity.getUpdatedAt())) return ServiceOrderResponse.from(entity);
-        apply(entity, request);
-        entity.setUpdatedAt(LastWriteWins.timestamp(request.updatedAt(), entity.getUpdatedAt()));
-        return ServiceOrderResponse.from(serviceOrderRepository.saveAndFlush(entity));
+        return store.transaction(() -> {
+            Ids.checkUpdate(id, request.id());
+            var entity = serviceOrderRepository.findLockedById(id).orElseThrow(() -> new ResourceNotFoundException("Registro no encontrado"));
+            SoftDeletes.requireAdminToDeleteOrRestore(entity, request.deletedAt(), request.restore(),
+                    "Solo un administrador puede eliminar órdenes");
+            if (!LastWriteWins.accepts(request.updatedAt(), entity.getUpdatedAt())) return ServiceOrderResponse.from(entity);
+            apply(entity, request);
+            entity.setUpdatedAt(LastWriteWins.timestamp(request.updatedAt(), entity.getUpdatedAt()));
+            return save(entity);
+        });
+    }
+
+    private ServiceOrderResponse save(ServiceOrder entity) {
+        var saved = serviceOrderRepository.save(entity);
+        events.changed("orders");
+        return ServiceOrderResponse.from(saved);
     }
 
     private ServiceOrder require(String id) {
@@ -61,14 +76,21 @@ public class ServiceOrderServiceImpl implements ServiceOrderService {
     }
 
     private void apply(ServiceOrder entity, ServiceOrderRequest request) {
-        if (!clientRepository.existsById(request.clientId())) throw new ResourceNotFoundException("Cliente no encontrado");
+        var client = clientRepository.findById(request.clientId())
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente no encontrado"));
         var equipment = equipmentRepository.findLockedById(request.equipmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Equipo no encontrado"));
         if (!equipment.getClientId().equals(request.clientId())) {
             throw new ConflictException("El equipo no pertenece al cliente indicado");
         }
+        var change = SoftDeletes.change(entity, request.deletedAt(), request.restore());
+        SoftDeletes.checkRestore(change);
+        if (change == SoftDeletes.Change.DELETE) Permissions.requireAdmin("Solo un administrador puede eliminar órdenes");
+        if (SoftDeletes.activeAfter(entity, change) && (client.isDeleted() || equipment.isDeleted()))
+            throw new ConflictException("El cliente o el equipo de la orden está eliminado");
+        // El código sigue reservado aunque la orden esté eliminada.
         if (request.code() != null && serviceOrderRepository.existsByCodeAndIdNot(request.code(), entity.getId())) {
-            throw new ConflictException("code ya existe");
+            throw new ConflictException("code ya existe (puede pertenecer a una orden eliminada)");
         }
         entity.setCode(request.code());
         entity.setClientId(request.clientId());
@@ -77,10 +99,10 @@ public class ServiceOrderServiceImpl implements ServiceOrderService {
         entity.setEntryDate(request.entryDate());
         entity.setTechnician(request.technician());
         entity.setStatus(request.status());
+        SoftDeletes.apply(entity, change, request.deletedAt());
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<ServiceOrderResponse> byClient(String clientId) {
         Ids.validate(clientId);
         if (!clientRepository.existsById(clientId)) throw new ResourceNotFoundException("Cliente no encontrado");
@@ -88,7 +110,6 @@ public class ServiceOrderServiceImpl implements ServiceOrderService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<ServiceOrderResponse> byEquipment(String equipmentId) {
         Ids.validate(equipmentId);
         if (!equipmentRepository.existsById(equipmentId)) throw new ResourceNotFoundException("Equipo no encontrado");
@@ -96,4 +117,3 @@ public class ServiceOrderServiceImpl implements ServiceOrderService {
     }
 
 }
-

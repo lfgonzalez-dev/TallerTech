@@ -139,6 +139,19 @@ public class EquipmentDetailFragment extends Fragment {
         btnNewOrder.setOnClickListener(v ->
                 abrirNuevaOrden()
         );
+
+        // Editar y eliminar: solo ADMIN (el repositorio y el servidor también lo validan).
+        boolean canManage = com.tallertech.app.data.repository.UserRepository.canManageClientsAndEquipment();
+        btnEdit.setVisibility(canManage ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnDeleteEquipment).setVisibility(canManage ? View.VISIBLE : View.GONE);
+
+        // Eliminación lógica (bloqueada si tiene órdenes activas).
+        view.findViewById(R.id.btnDeleteEquipment).setOnClickListener(v ->
+                com.tallertech.app.ui.common.DeleteActions.confirm(this, "Eliminar equipo",
+                        "¿Eliminar este equipo?",
+                        callback -> new com.tallertech.app.data.repository.DeletionRepository(requireContext())
+                                .deleteEquipment(requireArguments().getString("id"), callback))
+        );
     }
 
     private void abrirNuevaOrden() {

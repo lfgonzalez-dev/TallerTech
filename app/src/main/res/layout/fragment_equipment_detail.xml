@@ -231,6 +231,18 @@
 
         </LinearLayout>
 
+        <!-- Eliminación lógica: el registro pasa a "Registros eliminados" (Perfil). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDeleteEquipment"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="Eliminar equipo"
+            android:textAllCaps="false"
+            android:textColor="@color/tt_danger"
+            app:cornerRadius="14dp" />
+
     </LinearLayout>
 
 </androidx.core.widget.NestedScrollView>

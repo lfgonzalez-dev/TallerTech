@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class BootstrapUser implements CommandLineRunner {
@@ -21,7 +20,7 @@ public class BootstrapUser implements CommandLineRunner {
         this.users = users; this.encoder = encoder; this.name = name; this.email = email;
         this.password = password; this.role = role;
     }
-    @Override @Transactional public void run(String... args) {
+    @Override public void run(String... args) {
         if (name.isBlank() && email.isBlank() && password.isBlank() && role.isBlank()) return;
         if (name.isBlank() || email.isBlank() || password.isBlank() || role.isBlank())
             throw new IllegalArgumentException("Configure all BOOTSTRAP_ADMIN variables");
@@ -32,6 +31,6 @@ public class BootstrapUser implements CommandLineRunner {
         User user = new User();
         user.setId(UUID.randomUUID().toString()); user.setName(name); user.setEmail(email.trim()); user.setRole(role);
         user.setPasswordHash(encoder.encode(password)); user.setUpdatedAt(System.currentTimeMillis());
-        users.saveAndFlush(user);
+        users.save(user);
     }
 }

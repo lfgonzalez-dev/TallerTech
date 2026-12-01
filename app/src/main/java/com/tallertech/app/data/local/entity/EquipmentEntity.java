@@ -37,6 +37,15 @@ public class EquipmentEntity {
     private long updatedAt;
     private String syncStatus;
 
+    // Borrado lógico sincronizado: null = activo. Nunca se borra la fila.
+    private Long deletedAt;
+    // ID del usuario que eliminó el registro (lo fija el servidor; null si está activo).
+    private String deletedBy;
+
+    // Solo local: el cambio pendiente es una restauración explícita (requiere administrador).
+    @androidx.room.ColumnInfo(defaultValue = "0")
+    private boolean restoreRequested;
+
     public EquipmentEntity(
             @NonNull String id,
             @NonNull String clientId,
@@ -131,5 +140,29 @@ public class EquipmentEntity {
 
     public void setSyncStatus(String syncStatus) {
         this.syncStatus = syncStatus;
+    }
+
+    public Long getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Long deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public boolean isRestoreRequested() {
+        return restoreRequested;
+    }
+
+    public void setRestoreRequested(boolean restoreRequested) {
+        this.restoreRequested = restoreRequested;
+    }
+
+    public String getDeletedBy() {
+        return deletedBy;
+    }
+
+    public void setDeletedBy(String deletedBy) {
+        this.deletedBy = deletedBy;
     }
 }

@@ -24,6 +24,13 @@
 
         android:background="@color/tt_surface"
 
+        app:labelVisibilityMode="labeled"
+        app:itemIconTint="@color/bottom_nav_item"
+        app:itemTextColor="@color/bottom_nav_item"
+        app:itemActiveIndicatorStyle="@style/Widget.TallerTech.BottomNavIndicator"
+        app:itemTextAppearanceActive="@style/TextAppearance.TallerTech.BottomNavLabel.Active"
+        app:itemTextAppearanceInactive="@style/TextAppearance.TallerTech.BottomNavLabel"
+
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

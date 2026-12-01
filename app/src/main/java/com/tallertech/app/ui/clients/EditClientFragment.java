@@ -26,6 +26,7 @@ public class EditClientFragment extends Fragment {
     private TextInputLayout tilName;
     private TextInputLayout tilPhone;
     private TextInputLayout tilEmail;
+    private TextInputLayout tilAddress;
 
     private TextInputEditText etName;
     private TextInputEditText etPhone;
@@ -59,6 +60,11 @@ public class EditClientFragment extends Fragment {
             @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
+        // Solo ADMIN crea o edita clientes y equipos; TECNICO solo los consulta.
+        if (!com.tallertech.app.data.repository.UserRepository.canManageClientsAndEquipment()) {
+            getParentFragmentManager().popBackStack();
+            return;
+        }
 
         // Referencias a los componentes del formulario.
         MaterialToolbar toolbar =
@@ -67,6 +73,7 @@ public class EditClientFragment extends Fragment {
         tilName = view.findViewById(R.id.tilClientName);
         tilPhone = view.findViewById(R.id.tilClientPhone);
         tilEmail = view.findViewById(R.id.tilClientEmail);
+        tilAddress = view.findViewById(R.id.tilClientAddress);
 
         etName = view.findViewById(R.id.etClientName);
         etPhone = view.findViewById(R.id.etClientPhone);
@@ -128,23 +135,35 @@ public class EditClientFragment extends Fragment {
         String name = etName.getText().toString().trim();
         String phone = etPhone.getText().toString().trim();
         String email = etEmail.getText().toString().trim();
+        String address = etAddress.getText().toString().trim();
 
         // Limpiar errores anteriores.
         tilName.setError(null);
         tilPhone.setError(null);
         tilEmail.setError(null);
+        tilAddress.setError(null);
 
         boolean formularioValido = true;
 
-        if (name.isEmpty()) {
+        // Nombre, teléfono (El Salvador) y dirección: reglas comunes con el registro.
+        String nameError = ClientValidation.nameError(name);
+        if (nameError != null) {
 
-            tilName.setError("Ingresa el nombre del cliente");
+            tilName.setError(nameError);
             formularioValido = false;
         }
 
-        if (phone.isEmpty()) {
+        String phoneError = ClientValidation.phoneError(phone);
+        if (phoneError != null) {
 
-            tilPhone.setError("Ingresa el teléfono del cliente");
+            tilPhone.setError(phoneError);
+            formularioValido = false;
+        }
+
+        String addressError = ClientValidation.addressError(address);
+        if (addressError != null) {
+
+            tilAddress.setError(addressError);
             formularioValido = false;
         }
 
@@ -160,7 +179,7 @@ public class EditClientFragment extends Fragment {
             client.setName(name);
             client.setPhone(phone);
             client.setEmail(email);
-            client.setAddress(etAddress.getText().toString().trim());
+            client.setAddress(address);
             client.setNotes(etNotes.getText().toString().trim());
             saving = true;
             btnSave.setEnabled(false);

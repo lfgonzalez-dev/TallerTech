@@ -1,8 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme. values-night/themes.xml define la variante oscura. -->
     <style name="Base.Theme.TallerTech" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorOnPrimary">@color/tt_on_navy</item>
     </style>
 
     <style name="Theme.TallerTech"
@@ -16,6 +15,40 @@
 
         <item name="android:windowLightStatusBar">true</item>
 
+    </style>
+
+    <!-- Botón flotante circular de las listas (agregar registro). -->
+    <style name="ShapeAppearanceOverlay.TallerTech.FabCircle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- Agregar en Clientes, Equipos y Órdenes: acento lila, icono + destacado y sombra sutil. -->
+    <style name="Widget.TallerTech.AddFab" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="backgroundTint">@color/tt_accent</item>
+        <item name="tint">@color/tt_on_accent</item>
+        <item name="rippleColor">@color/tt_accent_ripple</item>
+        <item name="fabCustomSize">60dp</item>
+        <item name="maxImageSize">30dp</item>
+        <item name="elevation">6dp</item>
+        <item name="hoveredFocusedTranslationZ">2dp</item>
+        <item name="pressedTranslationZ">4dp</item>
+        <item name="borderWidth">0dp</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.TallerTech.FabCircle</item>
+    </style>
+
+    <!-- Navegación inferior: pastilla suave detrás del icono seleccionado. -->
+    <style name="Widget.TallerTech.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/tt_nav_indicator</item>
+    </style>
+
+    <!-- Etiquetas siempre visibles a 12sp; la seleccionada en negrita. -->
+    <style name="TextAppearance.TallerTech.BottomNavLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="TextAppearance.TallerTech.BottomNavLabel.Active">
+        <item name="android:textStyle">bold</item>
     </style>
 
 </resources>

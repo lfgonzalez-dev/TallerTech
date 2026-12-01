@@ -44,6 +44,7 @@ public class EquipmentRepository {
 
             try {
 
+                UserRepository.requireClientsAndEquipmentPermission();
                 equipment.setUpdatedAt(LastWriteWins.nextLocalTimestamp(equipment.getUpdatedAt()));
                 equipment.setSyncStatus(SyncStatus.PENDING);
                 equipmentDao.insert(equipment);
@@ -108,6 +109,16 @@ public class EquipmentRepository {
         RepositoryExecutor.run(() -> equipmentDao.getAllDetails(), callback);
     }
 
+    /** Bloque de la lista: hasta {@code limit} equipos desde {@code offset} que coinciden con la búsqueda. */
+    public void getDetailsPage(String query, int offset, int limit,
+                               ResultCallback<List<com.tallertech.app.data.local.EquipmentDetails>> callback) {
+        RepositoryExecutor.run(() -> equipmentDao.getDetailsPage(SearchPattern.contains(query), limit, offset), callback);
+    }
+
+    public void count(ResultCallback<Integer> callback) {
+        RepositoryExecutor.run(equipmentDao::count, callback);
+    }
+
     public void getStatus(String id, ResultCallback<String> callback) {
         RepositoryExecutor.run(() -> {
             String status = database.serviceOrderDao().getEquipmentStatus(id);
@@ -117,6 +128,7 @@ public class EquipmentRepository {
 
     public void update(EquipmentEntity equipment, ResultCallback<Void> callback) {
         RepositoryExecutor.run(() -> {
+            UserRepository.requireClientsAndEquipmentPermission();
             database.runInTransaction(() -> {
                 if (equipmentDao.getById(equipment.getId()) == null) {
                     throw new IllegalArgumentException("El equipo no existe");

@@ -163,6 +163,16 @@ public class OrderDetailFragment extends Fragment {
         btnRepair.setOnClickListener(v ->
                 abrirReparacion()
         );
+
+        // Eliminar órdenes: solo administradores (el servidor también lo valida).
+        View btnDelete = view.findViewById(R.id.btnDeleteOrder);
+        btnDelete.setVisibility(com.tallertech.app.data.repository.DeletionRepository.canDeleteOrders() ? View.VISIBLE : View.GONE);
+        btnDelete.setOnClickListener(v ->
+                com.tallertech.app.ui.common.DeleteActions.confirm(this, "Eliminar orden",
+                        "¿Eliminar la orden " + orderCode + "? Su diagnóstico y reparación se conservan con ella.",
+                        callback -> new com.tallertech.app.data.repository.DeletionRepository(requireContext())
+                                .deleteOrder(requireArguments().getString("id"), callback))
+        );
     }
 
     private void abrirDiagnostico() {

@@ -10,9 +10,14 @@ import java.security.KeyStore;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** Only ciphertext is persisted. The AES key stays inside Android Keystore. */
+/**
+ * Only ciphertext is persisted. The AES key stays inside Android Keystore.
+ * Sin "Recordarme" el token solo vive en memoria: tras un arranque en frío hay que iniciar sesión.
+ * Nunca se guarda la contraseña.
+ */
 public final class TokenManager {
     private static final String ALIAS = "tallertech_session_aes";
+    private static volatile String memoryToken;
     private final SharedPreferences prefs;
     public TokenManager(Context context) {
         prefs = context.getApplicationContext().getSharedPreferences("secure_session", Context.MODE_PRIVATE);
@@ -26,6 +31,16 @@ public final class TokenManager {
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
         return generator.generateKey();
     }
+    /** persist = "Recordarme": cifrado en disco; si no, solo en memoria y se borra lo guardado. */
+    public synchronized void saveToken(String token, boolean persist) {
+        if (persist) { memoryToken = null; saveToken(token); return; }
+        if (token == null || token.trim().isEmpty()) throw new IllegalArgumentException("Token vacío");
+        prefs.edit().clear().commit();
+        memoryToken = token;
+    }
+    public boolean isPersistent() { return memoryToken == null; }
+    /** Hay una sesión recordada en disco (sin descifrarla). */
+    public boolean hasStoredToken() { return prefs.contains("ciphertext"); }
     public synchronized void saveToken(String token) {
         if (token == null || token.trim().isEmpty()) throw new IllegalArgumentException("Token vacío");
         try {
@@ -36,6 +51,7 @@ public final class TokenManager {
         } catch (Exception ex) { clearToken(); throw new IllegalStateException("No se pudo guardar la sesión de forma segura"); }
     }
     public synchronized String getToken() {
+        if (memoryToken != null) return memoryToken;
         String encrypted = prefs.getString("ciphertext", null), iv = prefs.getString("iv", null);
         if (encrypted == null || iv == null) return null;
         try {
@@ -44,7 +60,7 @@ public final class TokenManager {
             return new String(cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)), StandardCharsets.UTF_8);
         } catch (Exception ex) { clearToken(); return null; }
     }
-    public synchronized void clearToken() { prefs.edit().clear().commit(); }
+    public synchronized void clearToken() { memoryToken = null; prefs.edit().clear().commit(); }
     public boolean hasToken() { String token = getToken(); return token != null && !token.trim().isEmpty(); }
     /** Offline local access only, using a token previously received and encrypted by this app.
      * This does not verify a server signature or authorize any remote operation. */

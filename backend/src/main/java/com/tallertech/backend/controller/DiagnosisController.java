@@ -16,7 +16,7 @@ public class DiagnosisController {
     public DiagnosisController(DiagnosisService service) { this.service = service; }
 
     @GetMapping
-    public List<DiagnosisResponse> getAll() { return service.getAll(); }
+    public List<DiagnosisResponse> getAll(@RequestParam(required = false) Long since) { return service.getAll(since); }
 
     @GetMapping("/{id}")
     public DiagnosisResponse getById(@PathVariable String id) { return service.getById(id); }

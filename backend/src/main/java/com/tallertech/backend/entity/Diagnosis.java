@@ -1,25 +1,13 @@
 package com.tallertech.backend.entity;
 
-import jakarta.persistence.*;
-
-@Entity
-@Table(name = "diagnoses", uniqueConstraints = @UniqueConstraint(name = "uk_diagnoses_orderId", columnNames = "order_id"))
-public class Diagnosis extends BaseEntity {
-    @Column(name = "order_id", nullable = false, length = 36)
+public class Diagnosis extends SyncedEntity {
     private String orderId;
 
-    @Column(name = "diagnosis", columnDefinition = "TEXT")
     private String diagnosis;
 
-    @Column(name = "observations", columnDefinition = "TEXT")
     private String observations;
 
-    @Column(name = "recommendations", columnDefinition = "TEXT")
     private String recommendations;
-
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "order_id", insertable = false, updatable = false)
-    private ServiceOrder order;
 
     public String getOrderId() { return orderId; }
     public void setOrderId(String orderId) { this.orderId = orderId; }

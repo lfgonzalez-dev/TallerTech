@@ -14,8 +14,12 @@ abstract class SyncResource<E> {
     abstract void insert(E entity);
     abstract void update(E entity);
     abstract void mark(String id, long time, String status);
-    abstract List<E> download() throws IOException;
+    // since = null descarga todo; con valor, solo lo cambiado en el servidor desde entonces.
+    abstract List<E> download(Long since) throws IOException;
     abstract E remote(String id) throws IOException;
     abstract E upload(E entity, boolean exists) throws IOException;
     boolean parentsReady(E entity) { return true; }
+    // Mayor serverUpdatedAt visto en la última descarga (0 si el servidor no lo envía).
+    long maxServerTime;
+    void serverTime(long time) { if (time > maxServerTime) maxServerTime = time; }
 }

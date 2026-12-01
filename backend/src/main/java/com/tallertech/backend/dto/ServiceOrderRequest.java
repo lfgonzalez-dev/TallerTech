@@ -12,7 +12,11 @@ public record ServiceOrderRequest(
         @NotNull @PositiveOrZero Long entryDate,
         @Size(max = 255) String technician,
         @NotBlank @Size(max = 255) @Pattern(regexp = "Pendiente|Diagnóstico|En reparación|Completado") String status,
-        @PositiveOrZero Long updatedAt
+        @PositiveOrZero Long updatedAt,
+        // null = activo; con valor = borrado lógico (tombstone). Restaurar exige administrador.
+        @PositiveOrZero Long deletedAt,
+        // Solo con true explícito se restaura un registro eliminado (y exige administrador).
+        Boolean restore
 ) {}
 
 

@@ -183,20 +183,34 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+
+    <!-- Indicador discreto mientras se carga el siguiente bloque de la lista -->
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progressClientsMore"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="38dp"
+        android:contentDescription="@string/list_loading_more"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="@color/tt_navy"
+        app:indicatorSize="24dp"
+        app:trackThickness="3dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
     <!-- Acceso al registro de clientes -->
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabNewClient"
+        style="@style/Widget.TallerTech.AddFab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="20dp"
-        android:text="Nuevo cliente"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        app:backgroundTint="@color/tt_navy"
-        app:icon="@android:drawable/ic_input_add"
-        app:iconTint="@color/white"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        android:contentDescription="@string/fab_add_client"
+        android:tooltipText="@string/fab_add_client"
+        app:srcCompat="@drawable/ic_management_add"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

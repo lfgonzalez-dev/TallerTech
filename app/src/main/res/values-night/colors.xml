@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta oscura: mismos nombres que values/colors.xml para no tocar los layouts. -->
+    <color name="tt_background">#0B1220</color>
+    <color name="tt_surface">#131C2B</color>
+
+    <!-- En oscuro el "navy" de marca se aclara para usarse como texto, borde o relleno. -->
+    <color name="tt_navy">#A9C7FF</color>
+    <color name="tt_navy_secondary">#C0D1E6</color>
+
+    <color name="tt_text_primary">#E6EDF5</color>
+    <color name="tt_text_secondary">#9AA8BA</color>
+
+    <color name="tt_border">#2A3647</color>
+
+    <color name="tt_on_navy">#07182D</color>
+    <color name="tt_danger">#F2B8B5</color>
+
+    <color name="tt_accent">#C5B8F0</color>
+    <color name="tt_on_accent">#07182D</color>
+    <color name="tt_accent_ripple">#33000000</color>
+    <color name="tt_nav_indicator">#22324A</color>
+</resources>

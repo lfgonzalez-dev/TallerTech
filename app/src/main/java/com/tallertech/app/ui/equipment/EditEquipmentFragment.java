@@ -13,6 +13,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.tallertech.app.R;
+import com.tallertech.app.ui.common.SearchableSelector;
 
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
@@ -21,20 +22,14 @@ import com.tallertech.app.data.local.entity.EquipmentEntity;
 import com.tallertech.app.data.repository.ClientRepository;
 import com.tallertech.app.data.repository.EquipmentRepository;
 import com.tallertech.app.data.repository.ResultCallback;
-import java.util.ArrayList;
 import java.util.List;
 
 public class EditEquipmentFragment extends Fragment {
     private EquipmentEntity equipment;
-    private ClientEntity selectedClient;
+    private SearchableSelector<ClientEntity> clientSelector;
     private MaterialButton btnSave;
     private boolean saving;
 
-    private static class ClientOption {
-        final ClientEntity client;
-        ClientOption(ClientEntity client) { this.client = client; }
-        @NonNull @Override public String toString() { return client.getName() + " · " + client.getPhone(); }
-    }
 
     private TextInputLayout tilClient;
     private TextInputLayout tilType;
@@ -76,6 +71,11 @@ public class EditEquipmentFragment extends Fragment {
             @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
+        // Solo ADMIN crea o edita clientes y equipos; TECNICO solo los consulta.
+        if (!com.tallertech.app.data.repository.UserRepository.canManageClientsAndEquipment()) {
+            getParentFragmentManager().popBackStack();
+            return;
+        }
 
         // Elementos del formulario.
         MaterialToolbar toolbar =
@@ -121,7 +121,15 @@ public class EditEquipmentFragment extends Fragment {
                 view.findViewById(R.id.btnCancelEquipment);
 
         equipment = null;
-        selectedClient = null;
+        // Búsqueda por nombre, teléfono o correo sobre los clientes guardados en Room.
+        clientSelector = new SearchableSelector<>(etClient,
+                client -> client.getName() + " · " + client.getPhone(),
+                client -> new String[]{client.getName(), client.getPhone(), client.getEmail()});
+        clientSelector.setOnChange(client -> {
+            if (client == null) return;
+            tilClient.setError(null);
+            if (equipment != null && !saving) btnSave.setEnabled(true);
+        });
         saving = false;
         btnSave.setEnabled(false);
         configurarDropdowns();
@@ -169,19 +177,14 @@ public class EditEquipmentFragment extends Fragment {
                 new ClientRepository(requireContext()).getAll(new ClientRepository.ClientsCallback() {
                     @Override public void onResult(List<ClientEntity> clients) {
                         if (!isAdded() || getView() != currentView) return;
-                        List<ClientOption> options = new ArrayList<>();
+                        clientSelector.setItems(clients);
+                        ClientEntity current = null;
                         for (ClientEntity client : clients) {
-                            options.add(new ClientOption(client));
-                            if (client.getId().equals(equipment.getClientId())) selectedClient = client;
+                            if (client.getId().equals(equipment.getClientId())) current = client;
                         }
-                        etClient.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_dropdown_item_1line, options));
-                        if (selectedClient != null) etClient.setText(new ClientOption(selectedClient).toString(), false);
-                        etClient.setOnItemClickListener((parent, v, position, id) -> {
-                            selectedClient = ((ClientOption) parent.getItemAtPosition(position)).client;
-                            tilClient.setError(null);
-                        });
+                        clientSelector.select(current);
                         etClient.setEnabled(true);
-                        btnSave.setEnabled(selectedClient != null);
+                        btnSave.setEnabled(current != null);
                     }
                     @Override public void onError(Exception e) { mostrarError(currentView); }
                 });
@@ -192,9 +195,6 @@ public class EditEquipmentFragment extends Fragment {
 
     private void validarFormulario() {
         if (equipment == null || saving) return;
-
-        String client =
-                etClient.getText().toString().trim();
 
         String type =
                 etType.getText().toString().trim();
@@ -217,10 +217,11 @@ public class EditEquipmentFragment extends Fragment {
 
         boolean formularioValido = true;
 
-        if (selectedClient == null || !client.equals(new ClientOption(selectedClient).toString())) {
+        ClientEntity selectedClient = clientSelector.getSelected();
+        if (selectedClient == null) {
 
             tilClient.setError(
-                    "Ingresa o selecciona un cliente"
+                    "Selecciona un cliente de la lista"
             );
 
             formularioValido = false;

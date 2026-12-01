@@ -38,14 +38,30 @@ public final class SyncRepository {
             return state;
         }, callback);
     }
-    public void synchronizeNow(ResultCallback<Void> callback) {
+    /**
+     * Sincronización manual. Devuelve false si no hay red: en ese caso no se toca ningún registro
+     * (los ERROR siguen en ERROR y los PENDING en PENDING) y el trabajo queda en cola de WorkManager,
+     * que lo ejecuta solo al volver la conexión. Con red, los ERROR se reintentan como PENDING.
+     */
+    public void synchronizeNow(ResultCallback<Boolean> callback) {
         RepositoryExecutor.run(() -> {
-            db.runInTransaction(() -> {
-                db.clientDao().retryErrors(); db.equipmentDao().retryErrors(); db.serviceOrderDao().retryErrors();
-                db.diagnosisDao().retryErrors(); db.repairDao().retryErrors();
-            });
-            SyncManager.request(context);
-            return null;
+            boolean online = hasInternet();
+            if (online) {
+                db.runInTransaction(() -> {
+                    db.clientDao().retryErrors(); db.equipmentDao().retryErrors(); db.serviceOrderDao().retryErrors();
+                    db.diagnosisDao().retryErrors(); db.repairDao().retryErrors();
+                });
+            }
+            // No duplica: reutiliza el trabajo en cola o reinicia uno en espera de reintento.
+            SyncManager.resume(context);
+            return online;
         }, callback);
+    }
+
+    // Mismo criterio que la restricción CONNECTED de WorkManager (red con acceso a Internet).
+    private boolean hasInternet() {
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities capabilities = manager.getNetworkCapabilities(manager.getActiveNetwork());
+        return capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 }

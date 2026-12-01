@@ -15,12 +15,18 @@ public final class ClientMapper {
         dto.address = entity.getAddress();
         dto.notes = entity.getNotes();
         dto.updatedAt = entity.getUpdatedAt();
+        dto.deletedAt = entity.getDeletedAt();
+        // deletedBy no se envía: lo fija el servidor con el usuario autenticado.
+        dto.restore = entity.isRestoreRequested() ? Boolean.TRUE : null;
         return dto;
     }
     public static ClientEntity entity(ClientResponse dto) {
         if (dto.id == null || dto.updatedAt < 0)
             throw new IllegalArgumentException("Respuesta remota inválida: Client");
         java.util.UUID.fromString(dto.id);
-        return new ClientEntity(dto.id, dto.name, dto.phone, dto.email, dto.address, dto.notes, dto.updatedAt, SyncStatus.SYNCED);
+        ClientEntity entity = new ClientEntity(dto.id, dto.name, dto.phone, dto.email, dto.address, dto.notes, dto.updatedAt, SyncStatus.SYNCED);
+        entity.setDeletedAt(dto.deletedAt);
+        entity.setDeletedBy(dto.deletedBy);
+        return entity;
     }
 }

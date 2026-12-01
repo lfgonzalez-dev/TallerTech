@@ -16,7 +16,7 @@ public class ServiceOrderController {
     public ServiceOrderController(ServiceOrderService service) { this.service = service; }
 
     @GetMapping
-    public List<ServiceOrderResponse> getAll() { return service.getAll(); }
+    public List<ServiceOrderResponse> getAll(@RequestParam(required = false) Long since) { return service.getAll(since); }
 
     @GetMapping("/{id}")
     public ServiceOrderResponse getById(@PathVariable String id) { return service.getById(id); }

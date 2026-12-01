@@ -18,7 +18,6 @@ public class EquipmentAdapter
         extends RecyclerView.Adapter<EquipmentAdapter.EquipmentViewHolder> {
 
     private final List<EquipmentUiModel> equipment;
-    private final List<EquipmentUiModel> filteredEquipment;
 
     private final OnEquipmentClickListener listener;
 
@@ -32,7 +31,6 @@ public class EquipmentAdapter
             OnEquipmentClickListener listener) {
 
         this.equipment = new ArrayList<>(equipment);
-        this.filteredEquipment = new ArrayList<>(equipment);
         this.listener = listener;
     }
 
@@ -60,7 +58,7 @@ public class EquipmentAdapter
             int position) {
 
         EquipmentUiModel item =
-                filteredEquipment.get(position);
+                equipment.get(position);
 
         holder.tvType.setText(
                 obtenerAbreviatura(item.getType())
@@ -88,48 +86,20 @@ public class EquipmentAdapter
 
     @Override
     public int getItemCount() {
-        return filteredEquipment.size();
+        return equipment.size();
     }
 
+    // La búsqueda y los bloques se resuelven en Room; el adapter solo muestra lo recibido.
     public void setEquipment(List<EquipmentUiModel> items) {
         equipment.clear();
         equipment.addAll(items);
+        notifyDataSetChanged();
     }
 
-    public void filtrar(String texto) {
-
-        filteredEquipment.clear();
-
-        String query = texto
-                .trim()
-                .toLowerCase(Locale.ROOT);
-
-        if (query.isEmpty()) {
-
-            filteredEquipment.addAll(equipment);
-
-        } else {
-
-            for (EquipmentUiModel item : equipment) {
-
-                String searchable =
-                        item.getType() + " " +
-                                item.getBrand() + " " +
-                                item.getModel() + " " +
-                                item.getSerial() + " " +
-                                item.getClient() + " " +
-                                item.getStatus();
-
-                if (searchable
-                        .toLowerCase(Locale.ROOT)
-                        .contains(query)) {
-
-                    filteredEquipment.add(item);
-                }
-            }
-        }
-
-        notifyDataSetChanged();
+    public void addEquipment(List<EquipmentUiModel> more) {
+        int start = equipment.size();
+        equipment.addAll(more);
+        notifyItemRangeInserted(start, more.size());
     }
 
     private String obtenerAbreviatura(String type) {

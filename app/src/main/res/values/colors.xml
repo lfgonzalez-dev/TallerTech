@@ -13,4 +13,23 @@
 
     <color name="tt_border">#DCE4ED</color>
 
+    <!-- Texto sobre fondos tt_navy; cambia en values-night. -->
+    <color name="tt_on_navy">#FFFFFFFF</color>
+
+    <!-- Encabezado del login: oscuro en ambos temas. -->
+    <color name="tt_header_start">#07182D</color>
+    <color name="tt_header_center">#173653</color>
+    <color name="tt_header_end">#7F93AB</color>
+
+    <!-- Acciones destructivas (eliminar). -->
+    <color name="tt_danger">#B3261E</color>
+
+    <!-- Acento lila de la marca para el botón flotante de agregar (contraste 5:1 con el icono). -->
+    <color name="tt_accent">#7563AD</color>
+    <color name="tt_on_accent">#FFFFFFFF</color>
+    <color name="tt_accent_ripple">#33FFFFFF</color>
+
+    <!-- Fondo del indicador de la opción seleccionada en la navegación inferior. -->
+    <color name="tt_nav_indicator">#E3E9F2</color>
+
 </resources>

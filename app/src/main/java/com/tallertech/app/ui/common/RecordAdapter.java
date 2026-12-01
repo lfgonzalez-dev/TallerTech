@@ -33,6 +33,12 @@ public final class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.Hold
 
     private final List<Row> rows = new ArrayList<>();
     public void submit(List<Row> data) { rows.clear(); rows.addAll(data); notifyDataSetChanged(); }
+    /** Siguiente bloque de una lista paginada (Historial). */
+    public void append(List<Row> data) {
+        int start = rows.size();
+        rows.addAll(data);
+        notifyItemRangeInserted(start, data.size());
+    }
     @Override public int getItemCount() { return rows.size(); }
     @Override public int getItemViewType(int position) { return rows.get(position).user ? 1 : 0; }
 

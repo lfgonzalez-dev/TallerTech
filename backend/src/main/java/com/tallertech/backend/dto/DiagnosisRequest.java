@@ -9,7 +9,11 @@ public record DiagnosisRequest(
         @Size(max = 10000) String diagnosis,
         @Size(max = 10000) String observations,
         @Size(max = 10000) String recommendations,
-        @PositiveOrZero Long updatedAt
+        @PositiveOrZero Long updatedAt,
+        // null = activo; con valor = borrado lógico (tombstone). Restaurar exige administrador.
+        @PositiveOrZero Long deletedAt,
+        // Solo con true explícito se restaura un registro eliminado (y exige administrador).
+        Boolean restore
 ) {}
 
 

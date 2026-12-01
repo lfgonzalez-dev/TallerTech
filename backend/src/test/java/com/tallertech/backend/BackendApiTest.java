@@ -4,7 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tallertech.backend.entity.*;
 import com.tallertech.backend.repository.*;
-import jakarta.persistence.EntityManager;
+import com.tallertech.backend.exception.ConflictException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -12,7 +13,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
@@ -22,17 +22,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Transactional
 @org.springframework.security.test.context.support.WithMockUser(roles = "ADMIN")
 class BackendApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
-    @Autowired EntityManager em;
+    @Autowired InMemoryDocumentStore store;
     @Autowired EquipmentRepository equipmentRepository;
     @Autowired ClientRepository clientRepository;
     @Autowired ServiceOrderRepository orderRepository;
 
     private static final String ABSENT = "00000000-0000-0000-0000-000000000099";
+
+    @BeforeEach void clearStore() { store.clear(); }
 
     @Test void lastWriteWinsForEveryOperationalResource() throws Exception {
         String c = client(), e = equipment(c), o = order();
@@ -93,7 +94,6 @@ class BackendApiTest {
         body.put("id", id);
         body.put("updatedAt", 1700000000000L);
         create("clients", body);
-        em.clear();
         mvc.perform(get("/api/clients/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.updatedAt").value(1700000000000L))
                 .andExpect(jsonPath("$.syncStatus").doesNotExist());
@@ -255,33 +255,33 @@ class BackendApiTest {
                 .andExpect(status().isConflict());
     }
 
-    @Test void databaseEnforcesUniqueCodeEvenWithoutService() throws Exception {
-        String c = client(), e = equipment(c);
-        var body = orderBody(c, e);
-        create("orders", body);
-        var duplicate = new ServiceOrder();
-        duplicate.setId(UUID.randomUUID().toString());
-        duplicate.setUpdatedAt(1);
-        duplicate.setClientId(c);
-        duplicate.setEquipmentId(e);
-        duplicate.setEntryDate(1L);
-        duplicate.setCode((String) body.get("code"));
-        duplicate.setStatus("Pendiente");
-        assertThatThrownBy(() -> orderRepository.saveAndFlush(duplicate))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
-    }
-
-    @Test void assignedIdInsertCannotMergeExistingRow() throws Exception {
+    @Test void assignedIdInsertCannotOverwriteExistingDocument() throws Exception {
         String id = client();
-        em.clear();
         var duplicate = new Client();
         duplicate.setId(id);
         duplicate.setName("No sobrescribir");
         duplicate.setPhone("70000000");
         duplicate.setUpdatedAt(1);
         assertThat(duplicate.isNew()).isTrue();
-        assertThatThrownBy(() -> clientRepository.saveAndFlush(duplicate))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> clientRepository.save(duplicate)).isInstanceOf(ConflictException.class);
+        assertThat(clientRepository.findById(id).orElseThrow().getName()).isNotEqualTo("No sobrescribir");
+    }
+
+    @Test void userEmailIsUniqueIgnoringCase() throws Exception {
+        create("users", Map.of("name", "Uno", "email", "Mayus@Example.test", "role", "Técnico", "password", "test-only-password"));
+        send("users", Map.of("name", "Dos", "email", "mayus@example.test", "role", "Técnico", "password", "test-only-password"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test void failedRuleDiscardsTheWholeWrite() throws Exception {
+        String c = client(), e = equipment(c);
+        var body = orderBody(c, e);
+        create("orders", body);
+        long before = orderRepository.findAll().size();
+        var duplicate = orderBody(c, e);
+        duplicate.put("code", body.get("code"));
+        send("orders", duplicate).andExpect(status().isConflict());
+        assertThat(orderRepository.findAll()).hasSize((int) before);
     }
 
     @Test void updatesRejectDuplicateSerialAndDuplicateOrderDetails() throws Exception {
@@ -302,15 +302,6 @@ class BackendApiTest {
                     .content(mapper.writeValueAsString(Map.of("orderId", ABSENT))))
                     .andExpect(status().isNotFound());
         }
-    }
-
-    @Test void databaseEnforcesForeignKeysEvenWithoutService() {
-        var orphan = new Equipment();
-        orphan.setId(UUID.randomUUID().toString());
-        orphan.setClientId(ABSENT);
-        orphan.setUpdatedAt(1);
-        assertThatThrownBy(() -> equipmentRepository.saveAndFlush(orphan))
-                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
     }
 }
 

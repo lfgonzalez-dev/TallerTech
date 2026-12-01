@@ -16,7 +16,7 @@ public class RepairController {
     public RepairController(RepairService service) { this.service = service; }
 
     @GetMapping
-    public List<RepairResponse> getAll() { return service.getAll(); }
+    public List<RepairResponse> getAll(@RequestParam(required = false) Long since) { return service.getAll(since); }
 
     @GetMapping("/{id}")
     public RepairResponse getById(@PathVariable String id) { return service.getById(id); }

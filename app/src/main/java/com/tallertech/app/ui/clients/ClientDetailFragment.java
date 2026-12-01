@@ -138,6 +138,19 @@ public class ClientDetailFragment extends Fragment {
         btnNewOrder.setOnClickListener(v ->
                 abrirNuevaOrden()
         );
+
+        // Editar y eliminar: solo ADMIN (el repositorio y el servidor también lo validan).
+        boolean canManage = com.tallertech.app.data.repository.UserRepository.canManageClientsAndEquipment();
+        btnEdit.setVisibility(canManage ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.btnDeleteClient).setVisibility(canManage ? View.VISIBLE : View.GONE);
+
+        // Eliminación lógica (bloqueada si tiene equipos u órdenes activos).
+        view.findViewById(R.id.btnDeleteClient).setOnClickListener(v ->
+                com.tallertech.app.ui.common.DeleteActions.confirm(this, "Eliminar cliente",
+                        "¿Eliminar a " + clientName + "?",
+                        callback -> new com.tallertech.app.data.repository.DeletionRepository(requireContext())
+                                .deleteClient(requireArguments().getString("id"), callback))
+        );
     }
 
     private void abrirEditarCliente() {

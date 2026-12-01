@@ -11,6 +11,9 @@ import java.util.Locale;
 import java.util.UUID;
 
 public class ServiceOrderRepository {
+    /** Estados válidos de una orden (los mismos que acepta el backend). */
+    public static final List<String> STATUSES = java.util.Collections.unmodifiableList(
+            Arrays.asList("Pendiente", "Diagnóstico", "En reparación", "Completado"));
     private final Context syncContext;
     private final TallerTechDatabase database;
 
@@ -21,6 +24,12 @@ public class ServiceOrderRepository {
 
     public void getAll(ResultCallback<List<OrderDetails>> callback) {
         RepositoryExecutor.run(() -> database.serviceOrderDao().getAllDetails(), callback);
+    }
+
+    /** Bloque de la lista; {@code status} vacío equivale a todas las órdenes. */
+    public void getPage(String status, String query, int offset, int limit, ResultCallback<List<OrderDetails>> callback) {
+        RepositoryExecutor.run(() -> database.serviceOrderDao()
+                .getDetailsPage(status == null ? "" : status, SearchPattern.contains(query), limit, offset), callback);
     }
 
     public void getById(String id, ResultCallback<OrderDetails> callback) {
@@ -60,7 +69,7 @@ public class ServiceOrderRepository {
 
     public void updateStatus(String id, String status, ResultCallback<Void> callback) {
         RepositoryExecutor.run(() -> {
-            if (!Arrays.asList("Pendiente", "Diagnóstico", "En reparación", "Completado").contains(status)) {
+            if (!STATUSES.contains(status)) {
                 throw new IllegalArgumentException("Estado inválido");
             }
             database.runInTransaction(() -> {

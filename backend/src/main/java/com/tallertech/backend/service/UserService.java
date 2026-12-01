@@ -8,6 +8,7 @@ public interface UserService {
     UserResponse getById(String id);
     UserResponse create(UserRequest request);
     UserResponse update(String id, UserRequest request);
+    UserResponse setStatus(String id, String status);
 
 }
 

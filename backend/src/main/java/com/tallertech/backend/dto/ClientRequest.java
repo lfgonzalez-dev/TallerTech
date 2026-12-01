@@ -10,7 +10,11 @@ public record ClientRequest(
         @Email @Size(max = 255) String email,
         @Size(max = 10000) String address,
         @Size(max = 10000) String notes,
-        @PositiveOrZero Long updatedAt
+        @PositiveOrZero Long updatedAt,
+        // null = activo; con valor = borrado lógico (tombstone). Restaurar exige administrador.
+        @PositiveOrZero Long deletedAt,
+        // Solo con true explícito se restaura un registro eliminado (y exige administrador).
+        Boolean restore
 ) {}
 
 

@@ -16,12 +16,18 @@ public final class EquipmentMapper {
         dto.serial = entity.getSerial();
         dto.description = entity.getDescription();
         dto.updatedAt = entity.getUpdatedAt();
+        dto.deletedAt = entity.getDeletedAt();
+        // deletedBy no se envía: lo fija el servidor con el usuario autenticado.
+        dto.restore = entity.isRestoreRequested() ? Boolean.TRUE : null;
         return dto;
     }
     public static EquipmentEntity entity(EquipmentResponse dto) {
         if (dto.id == null || dto.updatedAt < 0 || dto.clientId == null)
             throw new IllegalArgumentException("Respuesta remota inválida: Equipment");
         java.util.UUID.fromString(dto.id);
-        return new EquipmentEntity(dto.id, dto.clientId, dto.type, dto.brand, dto.model, dto.serial, dto.description, dto.updatedAt, SyncStatus.SYNCED);
+        EquipmentEntity entity = new EquipmentEntity(dto.id, dto.clientId, dto.type, dto.brand, dto.model, dto.serial, dto.description, dto.updatedAt, SyncStatus.SYNCED);
+        entity.setDeletedAt(dto.deletedAt);
+        entity.setDeletedBy(dto.deletedBy);
+        return entity;
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono y texto de la navegación inferior: marca si está seleccionada, secundario si no.
+     Contraste ≥ 4.5:1 sobre tt_surface en claro y oscuro. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/tt_navy" android:state_checked="true" />
+    <item android:color="@color/tt_text_secondary" />
+</selector>

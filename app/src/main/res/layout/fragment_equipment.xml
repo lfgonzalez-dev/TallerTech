@@ -220,20 +220,97 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- Estado vacío (sin equipos) o sin resultados de búsqueda; el texto lo fija EquipmentFragment. -->
+    <LinearLayout
+        android:id="@+id/layoutEquipmentEmpty"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginTop="40dp"
+        android:layout_marginEnd="32dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvEquipmentListTitle">
+
+        <TextView
+            android:id="@+id/tvEquipmentEmptyTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/equipment_empty_title"
+            android:textColor="@color/tt_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvEquipmentEmptyMessage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:text="@string/equipment_empty_message"
+            android:textColor="@color/tt_text_secondary"
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEmptyAddEquipment"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="52dp"
+            android:text="@string/equipment_empty_action"
+            android:textAllCaps="false"
+            android:textColor="@color/tt_on_navy"
+            android:textStyle="bold"
+            app:backgroundTint="@color/tt_navy"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_management_add"
+            app:iconTint="@color/tt_on_navy" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClearEquipmentSearch"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/equipment_clear_search"
+            android:textAllCaps="false"
+            android:textColor="@color/tt_navy"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- Indicador discreto mientras se carga el siguiente bloque de la lista -->
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progressEquipmentMore"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="38dp"
+        android:contentDescription="@string/list_loading_more"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:indicatorColor="@color/tt_navy"
+        app:indicatorSize="24dp"
+        app:trackThickness="3dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
     <!-- Registrar equipo -->
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabNewEquipment"
+        style="@style/Widget.TallerTech.AddFab"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="24dp"
         android:layout_marginBottom="20dp"
-        android:text="Nuevo equipo"
-        android:textAllCaps="false"
-        android:textColor="@color/white"
-        app:backgroundTint="@color/tt_navy"
-        app:icon="@android:drawable/ic_input_add"
-        app:iconTint="@color/white"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent" />
+        android:contentDescription="@string/fab_add_equipment"
+        android:tooltipText="@string/fab_add_equipment"
+        app:srcCompat="@drawable/ic_management_add"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

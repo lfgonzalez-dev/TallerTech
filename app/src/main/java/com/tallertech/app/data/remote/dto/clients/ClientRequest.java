@@ -7,4 +7,7 @@ public final class ClientRequest {
     public String address;
     public String notes;
     public Long updatedAt;
+    public Long deletedAt;
+    // Solo se envía (true) cuando el cambio es una restauración explícita.
+    public Boolean restore;
 }

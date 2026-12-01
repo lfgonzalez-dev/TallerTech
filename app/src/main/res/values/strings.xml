@@ -24,4 +24,72 @@
     </string>
 
 
+    <!-- Bloqueo de cambio de cuenta con registros sin sincronizar -->
+    <string name="login_blocked_title">Registros sin sincronizar de otra cuenta</string>
+    <string name="login_blocked_message">Hay %1$d registros pendientes y %2$d con error que pertenecen a la cuenta anterior. Para no mezclarlos, esta cuenta no puede entrar todavía.\n\nInicia sesión con la cuenta anterior para sincronizarlos. Si esa cuenta ya no puede autenticarse, puedes exportarlos a un archivo JSON y después descartarlos de este dispositivo.</string>
+    <string name="login_blocked_ok">Entendido</string>
+    <string name="login_blocked_export">Exportar a JSON</string>
+    <string name="login_export_failed">No se pudo exportar. No se eliminó nada y el acceso de otra cuenta sigue bloqueado.</string>
+    <string name="login_export_empty">Ya no hay registros sin sincronizar. Vuelve a iniciar sesión.</string>
+    <string name="login_discard_title">Exportación completada</string>
+    <string name="login_discard_message">Se exportaron %1$d registros al archivo.\n\n¿Descartar %1$d registros locales sin sincronizar (pendientes o con error)? Los registros ya sincronizados no se tocan y no se envía nada al servidor. Solo podrán recuperarse desde el archivo exportado.</string>
+    <string name="login_discard_confirm">Descartar %1$d registros</string>
+    <string name="login_discard_cancel">Cancelar</string>
+    <string name="login_discard_done">Se descartaron %1$d registros. Ya puedes iniciar sesión.</string>
+    <string name="login_discard_unsafe">No se puede descartar con seguridad: hay registros ya sincronizados que dependen de los pendientes. No se eliminó nada y el acceso de otra cuenta sigue bloqueado.</string>
+    <string name="login_discard_changed">Los registros cambiaron desde la exportación. No se eliminó nada; vuelve a exportar.</string>
+    <string name="login_discard_failed">No se pudieron descartar los registros. No se eliminó nada y el acceso de otra cuenta sigue bloqueado.</string>
+    <!-- Registros sin propietario guardado -->
+    <string name="login_unowned_title">Registros sin propietario confirmado</string>
+    <string name="login_unowned_message">En este dispositivo hay %1$d registros pendientes y %2$d con error, y no consta qué cuenta los creó.\n\nCuenta validada: %3$s\n\nSi estos registros pertenecen a esta cuenta, se vincularán a ella y se sincronizarán con su sesión. Si no, expórtalos a JSON y descártalos. Hasta que elijas, esta cuenta no inicia sesión ni sincroniza.</string>
+    <string name="login_unowned_claim">Estos registros pertenecen a esta cuenta</string>
+    <string name="login_unowned_export">Exportar y descartar</string>
+    <string name="login_discard_done_continue">Se descartaron %1$d registros. Iniciando sesión…</string>
+    <string name="login_unowned_discard_unsafe">No se puede descartar con seguridad: hay registros ya sincronizados que dependen de los pendientes. No se eliminó nada y esta cuenta no puede entrar hasta que confirmes que los registros le pertenecen.</string>
+    <!-- Recordarme, registro y recuperación -->
+    <string name="login_remember">Recordarme</string>
+    <string name="login_create_account">¿Eres técnico nuevo? Solicita una cuenta</string>
+    <!-- Botones flotantes de agregar en las listas -->
+    <string name="fab_add_client">Agregar cliente</string>
+    <string name="fab_add_equipment">Agregar equipo</string>
+    <string name="fab_add_order">Agregar orden</string>
+    <!-- Estado vacío y sin resultados de Equipos -->
+    <string name="equipment_empty_title">Aún no hay equipos</string>
+    <string name="equipment_empty_message">Registra el primer equipo del taller para asociarlo a un cliente y llevar el control de sus reparaciones.</string>
+    <string name="equipment_empty_action">Agregar equipo</string>
+    <string name="equipment_no_results_title">No se encontraron equipos</string>
+    <string name="equipment_no_results_message">Ningún equipo coincide con «%1$s». Revisa el texto o borra la búsqueda.</string>
+    <string name="equipment_clear_search">Borrar búsqueda</string>
+    <string name="list_loading_more">Cargando más registros</string>
+    <!-- Sincronización manual desde Inicio -->
+    <string name="sync_dialog_running">Actualizando datos…</string>
+    <string name="sync_dialog_running_detail">Enviando los cambios locales y descargando los del servidor. Puedes seguir usando la app.</string>
+    <string name="sync_dialog_background">Seguir en segundo plano</string>
+    <string name="sync_dialog_success">Sincronización completada</string>
+    <string name="sync_dialog_success_detail">Los datos de este dispositivo están al día con el servidor.</string>
+    <string name="sync_dialog_done">Listo</string>
+    <string name="sync_dialog_failed">No se pudo sincronizar</string>
+    <string name="sync_dialog_failed_generic">Ocurrió un problema al sincronizar.</string>
+    <string name="sync_dialog_saved_locally">Los cambios permanecen guardados localmente y se podrán sincronizar después.</string>
+    <string name="sync_dialog_offline">Sin conexión. Tus cambios siguen guardados en este dispositivo y se intentarán sincronizar cuando vuelva internet.</string>
+    <!-- Estado de sincronización (Inicio y pantalla Sincronización) -->
+    <string name="sync_status_all_synced">Todo sincronizado</string>
+    <string name="sync_status_offline_title">Pendiente · sin conexión</string>
+    <string name="sync_status_open_hint">Toca para ver la sincronización</string>
+    <plurals name="sync_status_pending">
+        <item quantity="one">%d pendiente</item>
+        <item quantity="other">%d pendientes</item>
+    </plurals>
+    <plurals name="sync_status_errors">
+        <item quantity="one">%d con error</item>
+        <item quantity="other">%d con error</item>
+    </plurals>
+    <plurals name="sync_errors_attention">
+        <item quantity="one">%d registro tiene un error de sincronización y requiere atención.</item>
+        <item quantity="other">%d registros tienen errores de sincronización y requieren atención.</item>
+    </plurals>
+    <plurals name="sync_dialog_record_errors">
+        <item quantity="one">La sincronización terminó, pero %d registro no se pudo sincronizar. Sigue guardado localmente; revísalo en Perfil › Sincronización.</item>
+        <item quantity="other">La sincronización terminó, pero %d registros no se pudieron sincronizar. Siguen guardados localmente; revísalos en Perfil › Sincronización.</item>
+    </plurals>
 </resources>

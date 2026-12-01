@@ -5,6 +5,8 @@ import android.content.Context;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.tallertech.app.data.local.dao.ClientDao;
 import com.tallertech.app.data.local.dao.DiagnosisDao;
@@ -28,7 +30,7 @@ import com.tallertech.app.data.local.entity.UserEntity;
                 RepairEntity.class,
                 UserEntity.class
         },
-        version = 1,
+        version = 3,
         exportSchema = false
 )
 public abstract class TallerTechDatabase
@@ -48,6 +50,34 @@ public abstract class TallerTechDatabase
 
     public abstract UserDao userDao();
 
+    /**
+     * v1 → v2: borrado lógico sincronizado. Solo agrega columnas; conserva todas las filas
+     * (incluidas las PENDING/ERROR). Nunca se usa una migración destructiva.
+     */
+    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            for (String table : new String[]{"clients", "equipment", "service_orders", "diagnoses", "repairs"}) {
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN deletedAt INTEGER");
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN restoreRequested INTEGER NOT NULL DEFAULT 0");
+            }
+        }
+    };
+
+    /**
+     * v2 → v3: alinea Room con Firestore. Solo agrega columnas nulas (deletedBy y el estado del
+     * usuario); conserva todas las filas y sus estados PENDING/ERROR.
+     */
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            for (String table : new String[]{"clients", "equipment", "service_orders", "diagnoses", "repairs"}) {
+                db.execSQL("ALTER TABLE " + table + " ADD COLUMN deletedBy TEXT");
+            }
+            db.execSQL("ALTER TABLE users ADD COLUMN status TEXT");
+        }
+    };
+
     public static TallerTechDatabase getInstance(
             Context context) {
 
@@ -62,6 +92,7 @@ public abstract class TallerTechDatabase
                                     TallerTechDatabase.class,
                                     "tallertech_database"
                             )
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                             .build();
                 }
             }

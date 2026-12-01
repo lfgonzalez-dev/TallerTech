@@ -8,13 +8,17 @@ import java.util.function.Consumer;
 final class SyncEngine {
     interface Transaction { void run(Runnable operation); }
     interface SessionCheck { void check() throws IOException; }
+    /** Cursor de descarga incremental por recurso (hora del servidor). */
+    interface Cursors { Long since(String resource); void save(String resource, long serverTime); }
     private final List<SyncResource<?>> resources;
     private final Transaction transaction;
     private final SessionCheck session;
     private final Consumer<String> problem;
+    private final Cursors cursors;
     private boolean issues;
-    SyncEngine(List<SyncResource<?>> resources, Transaction transaction, SessionCheck session, Consumer<String> problem) {
+    SyncEngine(List<SyncResource<?>> resources, Transaction transaction, SessionCheck session, Consumer<String> problem, Cursors cursors) {
         this.resources = resources; this.transaction = transaction; this.session = session; this.problem = problem;
+        this.cursors = cursors;
     }
     boolean synchronize() throws IOException {
         for (SyncResource<?> resource : resources) { checkSession(); synchronize(resource); }
@@ -22,14 +26,17 @@ final class SyncEngine {
     }
     private void checkSession() throws IOException { session.check(); }
     private <E> void synchronize(SyncResource<E> resource) throws IOException {
-        for (E remote : resource.download()) {
+        boolean downloadIssues = false;
+        for (E remote : resource.download(cursors.since(resource.name))) {
             checkSession();
             try { merge(resource, remote); }
             catch (SQLiteConstraintException | IllegalArgumentException ex) {
-                issues = true;
+                issues = true; downloadIssues = true;
                 problem.accept(resource.name + ": integridad al descargar");
             }
         }
+        // Solo avanza si todo se fusionó; si no, la próxima descarga vuelve a incluir esos registros.
+        if (!downloadIssues && resource.maxServerTime > 0) cursors.save(resource.name, resource.maxServerTime);
         for (E snapshot : resource.pending()) {
             checkSession();
             if (!resource.parentsReady(snapshot)) { issues = true; continue; }

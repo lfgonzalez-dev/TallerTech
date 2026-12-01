@@ -26,7 +26,7 @@
             android:layout_height="46dp"
             android:gravity="center"
             android:text=""
-            android:textColor="@color/white"
+            android:textColor="@color/tt_on_navy"
             android:textSize="14sp"
             android:textStyle="bold"
             android:background="@color/tt_navy" />

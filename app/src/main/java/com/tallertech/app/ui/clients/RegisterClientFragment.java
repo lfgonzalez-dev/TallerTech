@@ -23,6 +23,7 @@ public class RegisterClientFragment extends Fragment {
     private TextInputLayout tilName;
     private TextInputLayout tilPhone;
     private TextInputLayout tilEmail;
+    private TextInputLayout tilAddress;
 
     private TextInputEditText etName;
     private TextInputEditText etPhone;
@@ -44,6 +45,11 @@ public class RegisterClientFragment extends Fragment {
             @Nullable Bundle savedInstanceState) {
 
         super.onViewCreated(view, savedInstanceState);
+        // Solo ADMIN crea o edita clientes y equipos; TECNICO solo los consulta.
+        if (!com.tallertech.app.data.repository.UserRepository.canManageClientsAndEquipment()) {
+            getParentFragmentManager().popBackStack();
+            return;
+        }
 
         // Repository encargado de Room.
         clientRepository =
@@ -57,6 +63,9 @@ public class RegisterClientFragment extends Fragment {
 
         tilEmail =
                 view.findViewById(R.id.tilClientEmail);
+
+        tilAddress =
+                view.findViewById(R.id.tilClientAddress);
 
         etName =
                 view.findViewById(R.id.etClientName);
@@ -104,23 +113,31 @@ public class RegisterClientFragment extends Fragment {
         tilName.setError(null);
         tilPhone.setError(null);
         tilEmail.setError(null);
+        tilAddress.setError(null);
 
         boolean formularioValido = true;
 
-        if (name.isEmpty()) {
+        // Nombre, teléfono (El Salvador) y dirección: reglas comunes con la edición.
+        String nameError = ClientValidation.nameError(name);
+        if (nameError != null) {
 
-            tilName.setError(
-                    "Ingresa el nombre del cliente"
-            );
+            tilName.setError(nameError);
 
             formularioValido = false;
         }
 
-        if (phone.isEmpty()) {
+        String phoneError = ClientValidation.phoneError(phone);
+        if (phoneError != null) {
 
-            tilPhone.setError(
-                    "Ingresa el teléfono del cliente"
-            );
+            tilPhone.setError(phoneError);
+
+            formularioValido = false;
+        }
+
+        String addressError = ClientValidation.addressError(address);
+        if (addressError != null) {
+
+            tilAddress.setError(addressError);
 
             formularioValido = false;
         }

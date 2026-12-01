@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 o anterior. Credenciales y sesión nunca se copian: la clave AES vive en
+     Android Keystore y no viaja, y restaurar la sesión o el propietario de los registros
+     pendientes en otro dispositivo sería inseguro. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="secure_session.xml" />
-
+    <exclude domain="sharedpref" path="session_owner.xml" />
+    <exclude domain="sharedpref" path="session_settings.xml" />
+    <exclude domain="sharedpref" path="saved_credentials.xml" />
 </full-backup-content>

@@ -16,7 +16,7 @@ public class ClientController {
     public ClientController(ClientService service) { this.service = service; }
 
     @GetMapping
-    public List<ClientResponse> getAll() { return service.getAll(); }
+    public List<ClientResponse> getAll(@RequestParam(required = false) Long since) { return service.getAll(since); }
 
     @GetMapping("/{id}")
     public ClientResponse getById(@PathVariable String id) { return service.getById(id); }

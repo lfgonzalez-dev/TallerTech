@@ -9,4 +9,7 @@ public final class ServiceOrderRequest {
     public String technician;
     public String status;
     public Long updatedAt;
+    public Long deletedAt;
+    // Solo se envía (true) cuando el cambio es una restauración explícita.
+    public Boolean restore;
 }

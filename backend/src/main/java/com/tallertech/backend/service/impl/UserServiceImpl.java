@@ -6,51 +6,73 @@ import com.tallertech.backend.repository.*;
 import com.tallertech.backend.service.*;
 import com.tallertech.backend.exception.*;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
-@Transactional
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder;
 
-    public UserServiceImpl(UserRepository userRepository, org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder) {
+    private final DocumentStore store;
+
+    public UserServiceImpl(DocumentStore store, UserRepository userRepository, org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder encoder) {
+        this.store = store;
         this.userRepository = userRepository;
         this.encoder = encoder;
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<UserResponse> getAll() {
         return userRepository.findAll().stream().map(UserResponse::from).toList();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public UserResponse getById(String id) {
         return UserResponse.from(require(id));
     }
 
     @Override
     public UserResponse create(UserRequest request) {
-        if (request.password() == null) throw new IllegalArgumentException("La contraseña es obligatoria");
-        String id = Ids.forCreate(request.id());
-        if (userRepository.existsById(id)) throw new ConflictException("ID ya existe");
-        var entity = new User();
-        entity.setId(id);
-        apply(entity, request);
-        entity.setUpdatedAt(request.updatedAt() == null ? System.currentTimeMillis() : request.updatedAt());
-        return UserResponse.from(userRepository.saveAndFlush(entity));
+        return store.transaction(() -> {
+            if (request.password() == null) throw new IllegalArgumentException("La contraseña es obligatoria");
+            String id = Ids.forCreate(request.id());
+            if (userRepository.existsById(id)) throw new ConflictException("ID ya existe");
+            var entity = new User();
+            entity.setId(id);
+            apply(entity, request);
+            entity.setUpdatedAt(request.updatedAt() == null ? System.currentTimeMillis() : request.updatedAt());
+            return UserResponse.from(userRepository.save(entity));
+        });
     }
 
     @Override
     public UserResponse update(String id, UserRequest request) {
-        Ids.checkUpdate(id, request.id());
-        var entity = require(id);
-        apply(entity, request);
-        entity.setUpdatedAt(Math.max(System.currentTimeMillis(), entity.getUpdatedAt() + 1));
-        return UserResponse.from(userRepository.saveAndFlush(entity));
+        return store.transaction(() -> {
+            Ids.checkUpdate(id, request.id());
+            var entity = require(id);
+            apply(entity, request);
+            entity.setUpdatedAt(Math.max(System.currentTimeMillis(), entity.getUpdatedAt() + 1));
+            return UserResponse.from(userRepository.save(entity));
+        });
+    }
+
+    @Override
+    public UserResponse setStatus(String id, String status) {
+        return store.transaction(() -> {
+            var entity = require(id);
+            if (id.equals(Permissions.currentUserId()))
+                throw new IllegalArgumentException("No puedes cambiar el estado de tu propia cuenta");
+            if (!User.ACTIVE.equals(status) && !User.DISABLED.equals(status)) throw new IllegalArgumentException("Estado inválido");
+            if (User.ACTIVE.equals(status) && entity.getPasswordHash() == null)
+                throw new IllegalArgumentException("La cuenta no tiene contraseña; asígnala antes de activarla");
+            if (!status.equals(entity.getStatus())) {
+                // Desactivar revoca los tokens en uso; la cuenta deja de autenticarse y sincronizar.
+                if (User.DISABLED.equals(status)) entity.revokeTokens();
+                entity.setStatus(status);
+                entity.setUpdatedAt(Math.max(System.currentTimeMillis(), entity.getUpdatedAt() + 1));
+            }
+            return UserResponse.from(userRepository.save(entity));
+        });
     }
 
     private User require(String id) {
@@ -68,9 +90,10 @@ public class UserServiceImpl implements UserService {
         if (!role.equals("ADMIN") && !role.equals("TECNICO")) throw new IllegalArgumentException("Rol inválido");
         entity.setRole(role);
         if (request.password() != null) {
-            if (request.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
-                throw new IllegalArgumentException("La contraseña excede 72 bytes UTF-8");
+            Passwords.validate(request.password());
             entity.setPasswordHash(encoder.encode(request.password()));
+            // Contraseña asignada por un administrador: las sesiones anteriores dejan de valer.
+            entity.revokeTokens();
         }
     }
 

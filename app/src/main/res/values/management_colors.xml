@@ -13,4 +13,5 @@
     <color name="tt_management_button_disabled">#E5EAF2</color>
     <color name="tt_management_button_text_disabled">#6B7A90</color>
     <color name="tt_management_button_ripple">#33FFFFFF</color>
+    <color name="tt_management_on_brand">#FFFFFFFF</color>
 </resources>

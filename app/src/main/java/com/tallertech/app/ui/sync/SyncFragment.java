@@ -17,6 +17,8 @@ import java.util.Date;
 
 public final class SyncFragment extends Fragment {
     private boolean running, requesting, queued;
+    // Se pidió sincronizar sin red: se muestra el aviso hasta que vuelva la conexión.
+    private boolean offlineNotice;
     private ConnectivityManager connectivity;
     private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
         @Override public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities caps) { refreshOnMain(); }
@@ -28,9 +30,21 @@ public final class SyncFragment extends Fragment {
         view.findViewById(R.id.btnBackSync).setOnClickListener(v -> getParentFragmentManager().popBackStack());
         view.findViewById(R.id.btnSyncNow).setOnClickListener(v -> {
             requesting = true; v.setEnabled(false);
-            new SyncRepository(requireContext()).synchronizeNow(new ResultCallback<Void>() {
-                @Override public void onResult(Void ignored) { requesting = false; refresh(); }
-                @Override public void onError(Exception error) { requesting = false; refresh(); }
+            new SyncRepository(requireContext()).synchronizeNow(new ResultCallback<Boolean>() {
+                @Override public void onResult(Boolean online) {
+                    requesting = false;
+                    offlineNotice = !Boolean.TRUE.equals(online);
+                    if (offlineNotice && isAdded())
+                        Toast.makeText(requireContext(), R.string.sync_dialog_offline, Toast.LENGTH_LONG).show();
+                    refresh();
+                }
+                @Override public void onError(Exception error) {
+                    requesting = false;
+                    if (isAdded()) Toast.makeText(requireContext(),
+                            getString(R.string.sync_dialog_failed_generic) + " " + getString(R.string.sync_dialog_saved_locally),
+                            Toast.LENGTH_LONG).show();
+                    refresh();
+                }
             });
         });
         LocalDataObserver.observe(this, this::refresh);
@@ -58,7 +72,10 @@ public final class SyncFragment extends Fragment {
         new SyncRepository(requireContext()).load(new ResultCallback<SyncRepository.State>() {
             @Override public void onResult(SyncRepository.State state) {
                 if (getView() != view) return;
-                String status = running ? "Sincronizando" : state.errors > 0 || state.problem != null ? "Error"
+                if (state.connected) offlineNotice = false;
+                // Tras pedir sincronizar sin red nunca se muestra "Sincronizado".
+                String status = running ? "Sincronizando" : offlineNotice ? "Sin conexión"
+                        : state.errors > 0 || state.problem != null ? "Error"
                         : state.pending > 0 || queued ? "Pendiente" : state.lastSuccess > 0 ? "Sincronizado" : "Pendiente";
                 ((TextView) view.findViewById(R.id.syncGeneral)).setText(status);
                 ((TextView) view.findViewById(R.id.syncConnectivity)).setText(state.connected ? "Conexión disponible" : "Sin conexión a Internet");
@@ -66,8 +83,16 @@ public final class SyncFragment extends Fragment {
                 ((TextView) view.findViewById(R.id.syncErrors)).setText(String.valueOf(state.errors));
                 ((TextView) view.findViewById(R.id.syncLastSuccess)).setText(
                         (state.lastSuccess == 0 ? "Todavía no realizada" : DateFormat.getDateTimeInstance().format(new Date(state.lastSuccess))));
-                ((TextView) view.findViewById(R.id.syncProblem)).setText(state.problem == null ? "" : state.problem);
-                view.findViewById(R.id.syncProblem).setVisibility(state.problem == null ? View.GONE : View.VISIBLE);
+                // Aviso sin conexión, último problema registrado y errores que requieren atención.
+                StringBuilder notice = new StringBuilder();
+                if (offlineNotice) notice.append(getString(R.string.sync_dialog_offline));
+                else if (state.problem != null) notice.append(state.problem);
+                if (state.errors > 0) {
+                    if (notice.length() > 0) notice.append('\n');
+                    notice.append(getResources().getQuantityString(R.plurals.sync_errors_attention, state.errors, state.errors));
+                }
+                ((TextView) view.findViewById(R.id.syncProblem)).setText(notice);
+                view.findViewById(R.id.syncProblem).setVisibility(notice.length() == 0 ? View.GONE : View.VISIBLE);
                 view.findViewById(R.id.btnSyncNow).setEnabled(!running && !requesting);
             }
             @Override public void onError(Exception error) {

@@ -12,12 +12,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.chip.Chip;
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.tallertech.app.R;
 import com.tallertech.app.data.local.OrderDetails;
 import com.tallertech.app.data.repository.ServiceOrderRepository;
 import com.tallertech.app.data.repository.ResultCallback;
+import com.tallertech.app.ui.common.PagedListLoader;
 import android.widget.Toast;
 
 import java.util.ArrayList;
@@ -27,6 +28,9 @@ public class OrdersFragment extends Fragment {
 
     private RecyclerView rvOrders;
     private OrderAdapter orderAdapter;
+    private ServiceOrderRepository orderRepository;
+    private PagedListLoader<OrderDetails> pager;
+    private String searchQuery = "";
 
     public OrdersFragment() {
         super(R.layout.fragment_orders);
@@ -59,9 +63,10 @@ public class OrdersFragment extends Fragment {
         Chip chipRepair =
                 view.findViewById(R.id.chipRepairOrders);
 
-        ExtendedFloatingActionButton fabNewOrder =
+        FloatingActionButton fabNewOrder =
                 view.findViewById(R.id.fabNewOrder);
 
+        orderRepository = new ServiceOrderRepository(requireContext());
         configurarRecyclerView();
 
         // Buscar mientras el usuario escribe.
@@ -83,8 +88,11 @@ public class OrdersFragment extends Fragment {
                             int before,
                             int count) {
 
-                        orderAdapter
-                                .filtrarTexto(s.toString());
+                        // Búsqueda y estado se aplican en Room a todas las órdenes; vuelve al primer bloque.
+                        // Al restaurar la vista se repone el mismo texto: no es una búsqueda nueva.
+                        if (s.toString().equals(searchQuery)) return;
+                        searchQuery = s.toString();
+                        reiniciarLista();
                     }
 
                     @Override
@@ -95,21 +103,11 @@ public class OrdersFragment extends Fragment {
         );
 
         // Filtros por estado.
-        chipAll.setOnClickListener(v ->
-                orderAdapter.filtrarEstado("Todas")
-        );
-
-        chipPending.setOnClickListener(v ->
-                orderAdapter.filtrarEstado("Pendiente")
-        );
-
-        chipDiagnosis.setOnClickListener(v ->
-                orderAdapter.filtrarEstado("Diagnóstico")
-        );
-
-        chipRepair.setOnClickListener(v ->
-                orderAdapter.filtrarEstado("En reparación")
-        );
+        // Cambiar de estado vuelve al primer bloque.
+        chipAll.setOnClickListener(v -> reiniciarLista());
+        chipPending.setOnClickListener(v -> reiniciarLista());
+        chipDiagnosis.setOnClickListener(v -> reiniciarLista());
+        chipRepair.setOnClickListener(v -> reiniciarLista());
 
         // Abrir el formulario de nueva orden.
         fabNewOrder.setOnClickListener(v ->
@@ -137,29 +135,55 @@ public class OrdersFragment extends Fragment {
         rvOrders.setAdapter(
                 orderAdapter
         );
+
+        View view = requireView();
+        View progress = view.findViewById(R.id.progressOrdersMore);
+        pager = new PagedListLoader<>(details -> details.order.getId(),
+                new PagedListLoader.Listener<OrderDetails>() {
+                    @Override public void onReplaced(@NonNull List<OrderDetails> items, boolean restarted) {
+                        if (getView() != view) return;
+                        orderAdapter.setOrders(convertir(items));
+                        if (restarted) rvOrders.scrollToPosition(0);
+                    }
+                    @Override public void onAppended(@NonNull List<OrderDetails> items) {
+                        if (getView() == view) orderAdapter.addOrders(convertir(items));
+                    }
+                    @Override public void onLoadingMore(boolean loading) {
+                        if (getView() == view) progress.setVisibility(loading ? View.VISIBLE : View.GONE);
+                    }
+                    @Override public void onError(@NonNull Exception e) {
+                        if (!isAdded() || getView() != view) return;
+                        Toast.makeText(requireContext(), "Error al cargar órdenes", Toast.LENGTH_SHORT).show();
+                    }
+                });
+        pager.attach(rvOrders);
+        reiniciarLista();
+    }
+
+    // Estado y búsqueda se leen al cargar cada bloque (la carga ocurre tras restaurar los chips);
+    // cualquier cambio de ellos reinicia la lista, así todos los bloques usan la misma consulta.
+    private void reiniciarLista() {
+        pager.restart((offset, limit, callback) ->
+                orderRepository.getPage(estadoSeleccionado(), searchQuery, offset, limit, callback));
+    }
+
+    private String estadoSeleccionado() {
+        View view = getView();
+        if (view == null) return "";
+        int selected = ((com.google.android.material.chip.ChipGroup) view.findViewById(R.id.chipGroupOrders)).getCheckedChipId();
+        return selected == R.id.chipPendingOrders ? "Pendiente" :
+                selected == R.id.chipDiagnosisOrders ? "Diagnóstico" :
+                selected == R.id.chipRepairOrders ? "En reparación" : "";
+    }
+
+    private List<OrderUiModel> convertir(List<OrderDetails> orders) {
+        List<OrderUiModel> items = new ArrayList<>();
+        for (OrderDetails order : orders) items.add(OrderUiModel.fromDetails(order));
+        return items;
     }
 
     private void reloadLocalData() {
-        View view = getView();
-        new ServiceOrderRepository(requireContext()).getAll(new ResultCallback<List<OrderDetails>>() {
-            @Override public void onResult(List<OrderDetails> orders) {
-                if (!isAdded() || getView() != view || view == null) return;
-                List<OrderUiModel> items = new ArrayList<>();
-                for (OrderDetails order : orders) items.add(OrderUiModel.fromDetails(order));
-                orderAdapter.setOrders(items);
-                TextInputEditText search = view.findViewById(R.id.etSearchOrder);
-                orderAdapter.filtrarTexto(search.getText().toString());
-                com.google.android.material.chip.ChipGroup group = view.findViewById(R.id.chipGroupOrders);
-                int selected = group.getCheckedChipId();
-                orderAdapter.filtrarEstado(selected == R.id.chipPendingOrders ? "Pendiente" :
-                        selected == R.id.chipDiagnosisOrders ? "Diagnóstico" :
-                        selected == R.id.chipRepairOrders ? "En reparación" : "Todas");
-            }
-            @Override public void onError(Exception e) {
-                if (!isAdded() || getView() != view || view == null) return;
-                Toast.makeText(requireContext(), "Error al cargar órdenes", Toast.LENGTH_SHORT).show();
-            }
-        });
+        pager.refresh();
     }
 
     private void abrirNuevaOrden() {

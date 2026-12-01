@@ -36,4 +36,17 @@ public interface DiagnosisDao {
 
     @Query("UPDATE diagnoses SET syncStatus = 'PENDING' WHERE syncStatus = 'ERROR'")
     void retryErrors();
+
+    // Registros sin resolver (PENDING o ERROR), usados al exportar/descartar en el login.
+    @Query("SELECT * FROM diagnoses WHERE syncStatus IN ('PENDING', 'ERROR')")
+    java.util.List<DiagnosisEntity> getUnsynced();
+
+    // Solo borra si la fila sigue en la misma versión y sin sincronizar.
+    @Query("DELETE FROM diagnoses WHERE id = :id AND updatedAt = :version AND syncStatus IN ('PENDING', 'ERROR')")
+    int deleteUnsynced(String id, long version);
+
+    // SYNCED que el CASCADE borraría si se descarta su orden sin sincronizar.
+    @Query("SELECT COUNT(*) FROM diagnoses WHERE syncStatus = 'SYNCED' AND orderId IN " +
+            "(SELECT id FROM service_orders WHERE syncStatus IN ('PENDING', 'ERROR'))")
+    int countSyncedWithUnsyncedParent();
 }

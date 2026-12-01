@@ -21,6 +21,8 @@ public class UserEntity {
     private String email;
     private String role;
     private long updatedAt;
+    // Estado de la cuenta en el servidor: ACTIVE, PENDING o DISABLED (null en cachés anteriores).
+    private String status;
 
     public UserEntity(
             @NonNull String id,
@@ -75,5 +77,13 @@ public class UserEntity {
 
     public void setUpdatedAt(long updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

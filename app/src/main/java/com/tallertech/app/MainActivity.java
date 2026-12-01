@@ -107,10 +107,49 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
+    // Avisos de cambios remotos solo mientras la app está visible. Aplazados por defecto
+    // (tallertech.realtime.events=true para activarlos): CRUD y sincronización no dependen de ellos.
+    @Override protected void onStart() {
+        super.onStart();
+        if (BuildConfig.REALTIME_EVENTS && com.tallertech.app.data.repository.AuthRepository.getCurrentUser() != null)
+            com.tallertech.app.data.sync.RemoteChanges.start(this);
+        if (connectivity == null) {
+            connectivity = getSystemService(android.net.ConnectivityManager.class);
+            connectivity.registerDefaultNetworkCallback(networkReturned);
+        }
+    }
+    @Override protected void onStop() {
+        com.tallertech.app.data.sync.RemoteChanges.stop();
+        if (connectivity != null) {
+            connectivity.unregisterNetworkCallback(networkReturned);
+            connectivity = null;
+        }
+        super.onStop();
+    }
+
+    // Al volver la red con la app abierta se reanuda la cola (reinicia la espera de reintento si la
+    // hubiera). SyncManager no duplica trabajos. Con la app cerrada, WorkManager ejecuta el trabajo
+    // en cola cuando se cumple su restricción de red.
+    private android.net.ConnectivityManager connectivity;
+    private final android.net.ConnectivityManager.NetworkCallback networkReturned =
+            new android.net.ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(@androidx.annotation.NonNull android.net.Network network) {
+                    if (com.tallertech.app.data.repository.AuthRepository.getCurrentUser() != null)
+                        com.tallertech.app.data.sync.SyncManager.resume(getApplicationContext());
+                }
+            };
+    // Salir de la app (Atrás en la pantalla principal) termina una sesión sin "Recordarme".
+    // No ocurre al rotar ni al cambiar el tema (la Activity se recrea, no se cierra).
+    @Override protected void onDestroy() {
+        if (isFinishing() && !isChangingConfigurations() && isTaskRoot()
+                && com.tallertech.app.data.repository.AuthRepository.getCurrentUser() != null)
+            new com.tallertech.app.data.repository.AuthRepository(this).endTemporarySession();
+        super.onDestroy();
+    }
     @Override protected void onResume() {
         super.onResume();
         if (com.tallertech.app.data.repository.AuthRepository.getCurrentUser() != null)
-            com.tallertech.app.data.sync.SyncManager.request(this);
+            com.tallertech.app.data.sync.SyncManager.resume(this);
     }
     private void cambiarFragment(Fragment fragment) {
 

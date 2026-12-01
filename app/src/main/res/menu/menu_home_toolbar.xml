@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_home_sync"
+        android:icon="@drawable/ic_profile_sync"
+        android:title="@string/home_toolbar_sync"
+        app:iconTint="@color/tt_text_primary"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_home_profile"
+        android:icon="@drawable/ic_toolbar_profile"
+        android:title="@string/home_toolbar_profile"
+        app:iconTint="@color/tt_text_primary"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_home_theme"
+        android:title="@string/home_toolbar_theme"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_home_logout"
+        android:title="@string/profile_logout_title"
+        app:showAsAction="never" />
+
+</menu>

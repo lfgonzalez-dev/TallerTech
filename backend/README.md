@@ -1,4 +1,29 @@
-# TallerTech Backend — Etapas 1 y 2
+# TallerTech Backend
+
+## Almacenamiento actual: Firestore (Etapa 5)
+
+El backend conserva los mismos endpoints REST y ahora guarda los datos en **Firestore** con el Firebase Admin SDK. MariaDB, JPA y H2 se retiraron: las secciones posteriores sobre MariaDB y `db/migrations` son **históricas** (no se aplican ni se migran datos; Firestore empieza vacío).
+
+- Colecciones: `users`, `clients`, `equipment`, `service_orders`, `diagnoses`, `repairs`. ID del documento = UUID del registro.
+- Cada escritura corre en una transacción de Firestore (`DocumentStore.transaction`): unicidad (correo, serial, código de orden, un diagnóstico/reparación por orden), relaciones, LWW y borrado lógico se validan dentro de ella. No hay borrado físico.
+- `users.emailKey` guarda el correo en minúsculas: la unicidad no distingue mayúsculas.
+- Consultas de un solo campo: no hacen falta índices compuestos.
+- Las pruebas (`mvnw test`) usan un almacén en memoria (`src/test/.../InMemoryDocumentStore.java`); no se conectan a Firestore.
+
+Variables de entorno:
+
+| Variable | Uso |
+|---|---|
+| `FIREBASE_PROJECT_ID` | ID del proyecto Firebase (obligatoria; sin ella el backend no arranca). |
+| `FIRESTORE_DATABASE_ID` | Opcional; vacío = base `(default)`. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Ruta a la clave de cuenta de servicio, **fuera del repositorio**. En una VM de Google Cloud puede omitirse si la VM tiene una cuenta de servicio con rol *Cloud Datastore User*. |
+| `JWT_SECRET`, `BOOTSTRAP_ADMIN_*`, `PORT` | Igual que antes. Con Firestore vacío, `BOOTSTRAP_ADMIN_*` crea el primer administrador. |
+
+Pasos externos: crear la base Firestore (modo nativo) en el proyecto, crear la cuenta de servicio, desplegar el JAR en una VM propia detrás de HTTPS y compilar la app con `tallertech.api.url=https://<host>/`.
+
+---
+
+# Histórico — Etapas 1 y 2 (MariaDB)
 
 Proyecto independiente de Android: Java 21, Spring Boot 3.5.7, Maven 3.9.9, Spring Web, Spring Data JPA, MariaDB y Bean Validation. Room permanece independiente; Android incorpora Retrofit en Etapa 2.
 
@@ -283,3 +308,37 @@ Resultado automatizado final de esta implementación:
 - La primera compilación Android notificó uso de APIs obsoletas; no impidió el build.
 - No se ejecutaron pruebas de interacción del emulador: adb no está disponible en la ruta platform-tools del SDK configurado. No se instaló software global.
 - `git diff --check` sin errores; sin cambios en entidades/DAOs/base Room ni en los cinco repositorios operativos.
+
+## Etapa 4: cuentas, borrado lógico, eventos y sincronización incremental
+
+### Migración de esquema (pendiente de revisión, no aplicada)
+- `db/migrations/V2__users_status_soft_delete_sync.sql`: aditiva; no borra ni reescribe datos. Las cuentas existentes quedan `ACTIVE`.
+- `db/migrations/V2__rollback_REVIEW_ONLY.sql`: solo para revertir antes de usar las funciones nuevas.
+- `spring.jpa.hibernate.ddl-auto` pasa a `${JPA_DDL_AUTO:validate}`: Hibernate ya no altera MariaDB. Sin la migración V2 aplicada, el backend **no arranca** (falla la validación) en lugar de modificar el esquema por su cuenta.
+- Orden recomendado: `mysqldump` → aplicar V2 en una copia → probar → aplicar en producción → desplegar este backend.
+
+### Endpoints nuevos
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| POST | `/api/auth/register` | público | Solicitud de técnico: `PENDING`, rol `TECNICO`. Respuesta 202 idéntica exista o no el correo. |
+| PUT | `/api/auth/me` | sesión | Cambiar el nombre propio. |
+| PUT | `/api/auth/me/password` | sesión | Requiere la contraseña actual; revoca todos los tokens anteriores y devuelve uno nuevo. |
+| POST | `/api/auth/password-reset/request` | público | Marca la solicitud para los administradores; 202 genérico. |
+| POST | `/api/auth/password-reset/confirm` | público | Correo + código + nueva contraseña; 400 genérico si falla; máximo 5 intentos. |
+| PUT | `/api/users/{id}/status` | ADMIN | `ACTIVE` (aprobar/reactivar) o `DISABLED` (revoca tokens). No aplica a la propia cuenta. |
+| POST | `/api/users/{id}/reset-code` | ADMIN | Código de 8 caracteres, 30 min, un solo uso; solo se guarda su hash BCrypt. |
+| GET | `/api/events` | sesión | SSE: eventos `ready` y `change` (`{"resource":"clients"}`), ping cada 25 s. |
+| GET | `/api/{clients,equipment,orders,diagnoses,repairs}?since=` | sesión | Solo registros con `serverUpdatedAt > since` (incluye lápidas). |
+
+### Reglas
+- Login: el estado `PENDING`/`DISABLED` solo se comunica (403) después de validar la contraseña.
+- Cada petición comprueba estado `ACTIVE` y versión de token (`ver` en el JWT); los tokens sin `ver` equivalen a la versión 0.
+- Borrado lógico: el cliente envía `deletedAt` en el mismo upsert. Nunca hay borrado físico. Restaurar exige `restore: true` explícito y ADMIN; una edición sin `restore` deja la lápida intacta.
+- Dependencias: no se elimina un cliente con equipos u órdenes activos ni un equipo con órdenes activas (409). Eliminar órdenes, diagnósticos o reparaciones exige ADMIN.
+- Las restricciones únicas (`serial`, `code`, `order_id`, `email`) se conservan en registros eliminados para preservar el historial; reutilizar el valor exige restaurar el original.
+- `serverUpdatedAt` lo asigna el servidor (el `updatedAt` LWW lo envía el cliente y no es fiable entre dispositivos). El cliente usa un solapamiento de 5 minutos.
+- Proxy delante del backend: para SSE debe desactivar el buffering (`X-Accel-Buffering: no` ya se envía) y permitir conexiones de hasta 30 min.
+
+### Sin implementar
+- Envío de correos: la recuperación usa un código generado por un administrador.
+- Límite de peticiones (rate limiting) en registro y recuperación.

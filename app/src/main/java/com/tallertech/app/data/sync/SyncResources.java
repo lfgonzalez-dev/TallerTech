@@ -23,9 +23,9 @@ final class SyncResources {
             void insert(ClientEntity e) { db.clientDao().insert(e); }
             void update(ClientEntity e) { db.clientDao().update(e); }
             void mark(String id, long time, String status) { db.clientDao().setSyncStatus(id, time, status); }
-            List<ClientEntity> download() throws IOException {
+            List<ClientEntity> download(Long since) throws IOException {
                 List<ClientEntity> result = new ArrayList<>();
-                for (var dto : SyncHttp.body(api.getClientList())) result.add(ClientMapper.entity(dto));
+                for (var dto : SyncHttp.body(api.getClientList(since))) { result.add(ClientMapper.entity(dto)); serverTime(dto.serverUpdatedAt); }
                 return result;
             }
             ClientEntity remote(String id) throws IOException {
@@ -50,9 +50,9 @@ final class SyncResources {
             void insert(EquipmentEntity e) { db.equipmentDao().insert(e); }
             void update(EquipmentEntity e) { db.equipmentDao().update(e); }
             void mark(String id, long time, String status) { db.equipmentDao().setSyncStatus(id, time, status); }
-            List<EquipmentEntity> download() throws IOException {
+            List<EquipmentEntity> download(Long since) throws IOException {
                 List<EquipmentEntity> result = new ArrayList<>();
-                for (var dto : SyncHttp.body(api.getEquipmentList())) result.add(EquipmentMapper.entity(dto));
+                for (var dto : SyncHttp.body(api.getEquipmentList(since))) { result.add(EquipmentMapper.entity(dto)); serverTime(dto.serverUpdatedAt); }
                 return result;
             }
             EquipmentEntity remote(String id) throws IOException {
@@ -81,9 +81,9 @@ final class SyncResources {
             void insert(ServiceOrderEntity e) { db.serviceOrderDao().insert(e); }
             void update(ServiceOrderEntity e) { db.serviceOrderDao().update(e); }
             void mark(String id, long time, String status) { db.serviceOrderDao().setSyncStatus(id, time, status); }
-            List<ServiceOrderEntity> download() throws IOException {
+            List<ServiceOrderEntity> download(Long since) throws IOException {
                 List<ServiceOrderEntity> result = new ArrayList<>();
-                for (var dto : SyncHttp.body(api.getServiceOrderList())) result.add(ServiceOrderMapper.entity(dto));
+                for (var dto : SyncHttp.body(api.getServiceOrderList(since))) { result.add(ServiceOrderMapper.entity(dto)); serverTime(dto.serverUpdatedAt); }
                 return result;
             }
             ServiceOrderEntity remote(String id) throws IOException {
@@ -114,9 +114,9 @@ final class SyncResources {
             void insert(DiagnosisEntity e) { db.diagnosisDao().insert(e); }
             void update(DiagnosisEntity e) { db.diagnosisDao().update(e); }
             void mark(String id, long time, String status) { db.diagnosisDao().setSyncStatus(id, time, status); }
-            List<DiagnosisEntity> download() throws IOException {
+            List<DiagnosisEntity> download(Long since) throws IOException {
                 List<DiagnosisEntity> result = new ArrayList<>();
-                for (var dto : SyncHttp.body(api.getDiagnosisList())) result.add(DiagnosisMapper.entity(dto));
+                for (var dto : SyncHttp.body(api.getDiagnosisList(since))) { result.add(DiagnosisMapper.entity(dto)); serverTime(dto.serverUpdatedAt); }
                 return result;
             }
             DiagnosisEntity remote(String id) throws IOException {
@@ -145,9 +145,9 @@ final class SyncResources {
             void insert(RepairEntity e) { db.repairDao().insert(e); }
             void update(RepairEntity e) { db.repairDao().update(e); }
             void mark(String id, long time, String status) { db.repairDao().setSyncStatus(id, time, status); }
-            List<RepairEntity> download() throws IOException {
+            List<RepairEntity> download(Long since) throws IOException {
                 List<RepairEntity> result = new ArrayList<>();
-                for (var dto : SyncHttp.body(api.getRepairList())) result.add(RepairMapper.entity(dto));
+                for (var dto : SyncHttp.body(api.getRepairList(since))) { result.add(RepairMapper.entity(dto)); serverTime(dto.serverUpdatedAt); }
                 return result;
             }
             RepairEntity remote(String id) throws IOException {

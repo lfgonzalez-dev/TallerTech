@@ -12,13 +12,11 @@ import com.tallertech.app.R;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class ClientAdapter
         extends RecyclerView.Adapter<ClientAdapter.ClientViewHolder> {
 
     private final List<ClientUiModel> clients;
-    private final List<ClientUiModel> filteredClients;
 
     private final OnClientClickListener listener;
 
@@ -32,7 +30,6 @@ public class ClientAdapter
             OnClientClickListener listener) {
 
         this.clients = new ArrayList<>(clients);
-        this.filteredClients = new ArrayList<>(clients);
         this.listener = listener;
     }
 
@@ -55,7 +52,7 @@ public class ClientAdapter
             @NonNull ClientViewHolder holder,
             int position) {
 
-        ClientUiModel client = filteredClients.get(position);
+        ClientUiModel client = clients.get(position);
 
         holder.tvInitials.setText(client.getInitials());
         holder.tvName.setText(client.getName());
@@ -68,56 +65,25 @@ public class ClientAdapter
         );
     }
 
+    // La búsqueda y los bloques se resuelven en Room; el adapter solo muestra lo recibido.
     public void setClients(
             List<ClientUiModel> newClients) {
 
         clients.clear();
         clients.addAll(newClients);
 
-        filteredClients.clear();
-        filteredClients.addAll(newClients);
-
         notifyDataSetChanged();
+    }
+
+    public void addClients(List<ClientUiModel> more) {
+        int start = clients.size();
+        clients.addAll(more);
+        notifyItemRangeInserted(start, more.size());
     }
 
     @Override
     public int getItemCount() {
-        return filteredClients.size();
-    }
-
-    public void filtrar(String texto) {
-
-        filteredClients.clear();
-
-        String query = texto
-                .trim()
-                .toLowerCase(Locale.ROOT);
-
-        // Si el buscador está vacío, mostrar todos.
-        if (query.isEmpty()) {
-
-            filteredClients.addAll(clients);
-
-        } else {
-
-            for (ClientUiModel client : clients) {
-
-                String name = client.getName()
-                        .toLowerCase(Locale.ROOT);
-
-                String contact = client.getContact()
-                        .toLowerCase(Locale.ROOT);
-
-                // Buscar por nombre, teléfono o correo.
-                if (name.contains(query)
-                        || contact.contains(query)) {
-
-                    filteredClients.add(client);
-                }
-            }
-        }
-
-        notifyDataSetChanged();
+        return clients.size();
     }
 
     static class ClientViewHolder extends RecyclerView.ViewHolder {

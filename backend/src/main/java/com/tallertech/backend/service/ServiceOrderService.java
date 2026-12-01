@@ -4,7 +4,7 @@ import com.tallertech.backend.dto.*;
 import java.util.List;
 
 public interface ServiceOrderService {
-    List<ServiceOrderResponse> getAll();
+    List<ServiceOrderResponse> getAll(Long since);
     ServiceOrderResponse getById(String id);
     ServiceOrderResponse create(ServiceOrderRequest request);
     ServiceOrderResponse update(String id, ServiceOrderRequest request);

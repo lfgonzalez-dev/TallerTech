@@ -16,7 +16,7 @@ public class EquipmentController {
     public EquipmentController(EquipmentService service) { this.service = service; }
 
     @GetMapping
-    public List<EquipmentResponse> getAll() { return service.getAll(); }
+    public List<EquipmentResponse> getAll(@RequestParam(required = false) Long since) { return service.getAll(since); }
 
     @GetMapping("/{id}")
     public EquipmentResponse getById(@PathVariable String id) { return service.getById(id); }

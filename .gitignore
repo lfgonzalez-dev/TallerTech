@@ -18,3 +18,27 @@ local.properties
 /backend/.idea/
 /backend/*.iml
 
+
+# Credenciales de Firebase/Google Cloud: nunca en Git
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+/backend/secrets/
+.env
+
+# Configuración local y secretos
+**/local.properties
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+google-services.json
+
+# Artefactos compilados
+build/
+target/
+*.apk
+*.aab
+*.ap_
+*.dex

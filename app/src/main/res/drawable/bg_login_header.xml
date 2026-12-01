@@ -5,9 +5,9 @@
     <gradient
         android:type="linear"
         android:angle="0"
-        android:startColor="@color/tt_navy"
-        android:centerColor="@color/tt_navy_secondary"
-        android:endColor="#7F93AB"/>
+        android:startColor="@color/tt_header_start"
+        android:centerColor="@color/tt_header_center"
+        android:endColor="@color/tt_header_end"/>
 
         <corners
             android:bottomLeftRadius="28dp"

@@ -28,7 +28,7 @@ public class SyncEngineTest {
         void insert(Record e) { local = e; }
         void update(Record e) { local = e; }
         void mark(String id, long time, String status) { if (local != null && local.time == time) local.status = status; }
-        List<Record> download() throws IOException {
+        List<Record> download(Long since) throws IOException {
             if (order != null) order.add(name);
             if (failure != null) throw failure;
             return remote == null ? List.of() : List.of(remote);
@@ -44,7 +44,12 @@ public class SyncEngineTest {
         boolean parentsReady(Record e) { return parentReady; }
     }
     private boolean run(Resource... resources) throws IOException {
-        return new SyncEngine(Arrays.asList(resources), Runnable::run, () -> {}, message -> {}).synchronize();
+        // Sin cursor guardado: descarga completa, como antes de la sincronización incremental.
+        SyncEngine.Cursors fullDownload = new SyncEngine.Cursors() {
+            @Override public Long since(String resource) { return null; }
+            @Override public void save(String resource, long serverTime) { }
+        };
+        return new SyncEngine(Arrays.asList(resources), Runnable::run, () -> {}, message -> {}, fullDownload).synchronize();
     }
     @Test public void timestampComparisonAndEqualityFavorServer() {
         assertTrue(LastWriteWins.remoteWins(10, 11));

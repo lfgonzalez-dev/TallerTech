@@ -14,12 +14,18 @@ public final class RepairMapper {
         dto.parts = entity.getParts();
         dto.observations = entity.getObservations();
         dto.updatedAt = entity.getUpdatedAt();
+        dto.deletedAt = entity.getDeletedAt();
+        // deletedBy no se envía: lo fija el servidor con el usuario autenticado.
+        dto.restore = entity.isRestoreRequested() ? Boolean.TRUE : null;
         return dto;
     }
     public static RepairEntity entity(RepairResponse dto) {
         if (dto.id == null || dto.updatedAt < 0 || dto.orderId == null)
             throw new IllegalArgumentException("Respuesta remota inválida: Repair");
         java.util.UUID.fromString(dto.id);
-        return new RepairEntity(dto.id, dto.orderId, dto.repair, dto.parts, dto.observations, dto.updatedAt, SyncStatus.SYNCED);
+        RepairEntity entity = new RepairEntity(dto.id, dto.orderId, dto.repair, dto.parts, dto.observations, dto.updatedAt, SyncStatus.SYNCED);
+        entity.setDeletedAt(dto.deletedAt);
+        entity.setDeletedBy(dto.deletedBy);
+        return entity;
     }
 }

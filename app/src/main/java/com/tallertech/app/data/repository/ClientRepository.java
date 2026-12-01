@@ -49,6 +49,7 @@ public class ClientRepository {
 
             try {
 
+                UserRepository.requireClientsAndEquipmentPermission();
                 client.setUpdatedAt(LastWriteWins.nextLocalTimestamp(client.getUpdatedAt()));
                 client.setSyncStatus(SyncStatus.PENDING);
                 clientDao.insert(client);
@@ -105,6 +106,12 @@ public class ClientRepository {
         });
     }
 
+    /** Bloque de la lista: hasta {@code limit} clientes desde {@code offset} que coinciden con la búsqueda. */
+    public void getPage(String query, int offset, int limit,
+                        ResultCallback<List<com.tallertech.app.data.local.ClientListItem>> callback) {
+        RepositoryExecutor.run(() -> clientDao.getPage(SearchPattern.contains(query), limit, offset), callback);
+    }
+
     public interface ClientsWithCountsCallback {
         void onResult(List<ClientEntity> clients, Map<String, Integer> counts);
         void onError(Exception e);
@@ -124,6 +131,7 @@ public class ClientRepository {
 
     public void update(ClientEntity client, ResultCallback<Void> callback) {
         RepositoryExecutor.run(() -> {
+            UserRepository.requireClientsAndEquipmentPermission();
             database.runInTransaction(() -> {
                 if (clientDao.getById(client.getId()) == null) {
                     throw new IllegalArgumentException("El cliente no existe");
